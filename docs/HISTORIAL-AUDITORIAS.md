@@ -1723,7 +1723,7 @@ PLAN-DE-MEJORA con su estado final en §9, analisis-reportes).
 | REPORTE-TICKETS-RPC-MUERTOS / T-04 | RPC de la 053 sin consumidor; «Resuelto» = `updated_at`; tres definiciones de «resuelto»; CSAT sin muestra mínima | **Cerrado (115 aplicada en producción)**; ver `analisis-reportes.md` |
 | EMPLEADOS-SIN-AUDITORIA / CUENTAS-SIN-AUDITORIA-CRUD | Sin libro de movimientos del empleado ni CRUD de cuentas auditado | **Cerrado**: 101 (`cuentas_log_evento`), 102 (`empleado_eventos`) |
 | P0-04 (duplicación de reglas de permiso) | `tienePermisoModulo`/`tienePermisoCredenciales` repetidos en TS | **Cerrado**: 099 `puede()` por RPC fail-closed; `functions/_shared/permisos.ts` |
-| Bucket `tickets-adjuntos` público | Capturas con datos personales y token en la key | **Cerrado el riesgo (2026-11-27)**: 111 + bucket pasado a privado desde el panel (`storage buckets`: `public = No`); **pendiente** mover con `migrar-adjuntos.mjs --ejecutar` las 68 capturas con clave antigua (ya sin enlace público) |
+| Bucket `tickets-adjuntos` público | Capturas con datos personales y token en la key | **Cerrado el riesgo (2026-11-27)**: 111 + bucket pasado a privado desde el panel (`storage buckets`: `public = No`); las 68 capturas con clave antigua se movieron con `migrar-adjuntos.mjs --ejecutar` (2026-11-27: 118 de 118 con clave `tickets/<id>/…`; 7 objetos huérfanos en el bucket sin tocar) |
 
 **Pendientes de despliegue al 2026-10-05** (orden en PLAN-DE-MEJORA §9; instantánea de esa fecha: la 115 se aplicó después y la 120 y la 121 el 2026-10-22): aplicar 115; desplegar las 5 functions
 (`credenciales`, `tickets`, `encuestas`, `equipos-fotos`, `portal`; `deno check` en verde) y el frontend;
@@ -1824,7 +1824,7 @@ secuencia `ticket_codigo_seq` en 532 igual al máximo código en la tabla (no se
 | S3 | El job `deploy-manual` de `ci.yml` despliega desde cualquier ref, sin aprobación | **Hecho en `main`** (job `deploy-manual` retirado) |
 | S4 | La CSP `img-src` no incluye el host de storage de las fotos y capturas | **Hecho en `main`** (host de storage en `img-src` de los dos `vercel.json`); no verificado en el navegador |
 | S5 | INSERT de `kb_articulos` sin restringir `estado` (un staff con módulo publica directo) | **Cerrado (2026-11-27)**: migración 123 aplicada y verificada en producción |
-| S6 | El bucket `tickets-adjuntos` sigue público | **Cerrado (2026-11-27)**: privado desde el panel (`public = No`; `equipos-fotos` sigue público a propósito). Pendiente: `migrar-adjuntos.mjs --ejecutar` (68 capturas con clave antigua) |
+| S6 | El bucket `tickets-adjuntos` sigue público | **Cerrado (2026-11-27)**: privado desde el panel (`public = No`; `equipos-fotos` sigue público a propósito). Las 68 capturas con clave antigua se movieron con `migrar-adjuntos.mjs --ejecutar` (118 de 118 con clave nueva, 0 errores) |
 | S7 | El trigger de la 061 bloquea cambios de `rol`/`activo` también sin sesión (comando de emergencia) | **Cerrado (2026-11-27)**: migración 123 aplicada y verificada en producción |
 | F1 | Tuteo en el mensaje de cuenta pendiente del login | **Hecho en `main`** |
 | F2 | `cargarSesion` cierra la sesión ante cualquier error, incluida la red | **Hecho en `main`** |

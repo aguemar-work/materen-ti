@@ -1,6 +1,6 @@
 # Plan de mejora — Ciclo 22 (revisión integral, 2026-11-27)
 
-> **Estado (2026-11-27): ejecutado e integrado en `main`; migración 123 aplicada y function `tickets` desplegada en producción.** Las decisiones D1-D4 se tomaron con la recomendación de la tabla; D5 queda del dueño. Quedan fuera T8 y F9; el CHECK `cuentas_url_http` está validado y el bucket `tickets-adjuntos` es privado (2026-11-27), con `migrar-adjuntos.mjs --ejecutar` pendiente.
+> **Estado (2026-11-27): ejecutado e integrado en `main`; migración 123 aplicada y function `tickets` desplegada en producción.** Las decisiones D1-D4 se tomaron con la recomendación de la tabla; D5 queda del dueño. Quedan fuera T8 y F9; el CHECK `cuentas_url_http` está validado el bucket `tickets-adjuntos` es privado y sus 118 capturas están en la clave nueva (2026-11-27).
 
 ## Alcance y método
 
