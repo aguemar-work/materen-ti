@@ -1820,7 +1820,7 @@ secuencia `ticket_codigo_seq` en 532 igual al máximo código en la tabla (no se
 | ID | Hallazgo | Estado |
 |---|---|---|
 | S1 | La búsqueda pública por DNI devuelve el token de seguimiento de cada ticket | **Cerrado (2026-11-27)**: function `tickets` sin `token` desplegada (sha256 `708a75a6f836…`, commit `2d4774670`) y vista sin enlace en `main` |
-| S2 | `cuentas.url` sin validar se pinta en `href`/`window.open` (`javascript:`) | **Cerrado en código y base (2026-11-27)**: helper `core/url-segura.js`, formularios y render en `main`; CHECK `cuentas_url_http` aplicado con la 123 (queda `NOT VALID`: falta `validate constraint`, 0 filas lo incumplen) |
+| S2 | `cuentas.url` sin validar se pinta en `href`/`window.open` (`javascript:`) | **Cerrado en código y base (2026-11-27)**: helper `core/url-segura.js`, formularios y render en `main`; CHECK `cuentas_url_http` aplicado con la 123 y **validado** el 2026-11-27 (0 filas lo incumplían) |
 | S3 | El job `deploy-manual` de `ci.yml` despliega desde cualquier ref, sin aprobación | **Hecho en `main`** (job `deploy-manual` retirado) |
 | S4 | La CSP `img-src` no incluye el host de storage de las fotos y capturas | **Hecho en `main`** (host de storage en `img-src` de los dos `vercel.json`); no verificado en el navegador |
 | S5 | INSERT de `kb_articulos` sin restringir `estado` (un staff con módulo publica directo) | **Cerrado (2026-11-27)**: migración 123 aplicada y verificada en producción |

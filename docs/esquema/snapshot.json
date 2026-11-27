@@ -702,7 +702,7 @@
       {"tabla":"cuentas","nombre":"cuentas_plataforma_id_fkey","tipo":"f","definicion":"FOREIGN KEY (plataforma_id) REFERENCES plataformas(id) ON DELETE RESTRICT"},
       {"tabla":"cuentas","nombre":"cuentas_tipo_cuenta_check","tipo":"c","definicion":"CHECK (((tipo_cuenta)::text = ANY (ARRAY[('personal'::character varying)::text, ('reutilizable'::character varying)::text, ('compartida'::character varying)::text])))"},
       {"tabla":"cuentas","nombre":"cuentas_updated_by_fkey","tipo":"f","definicion":"FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL"},
-      {"tabla":"cuentas","nombre":"cuentas_url_http","tipo":"c","definicion":"CHECK (((url IS NULL) OR (url = ''::text) OR (url ~* '^https?://[^[:space:][:cntrl:]]+$'::text))) NOT VALID"},
+      {"tabla":"cuentas","nombre":"cuentas_url_http","tipo":"c","definicion":"CHECK (((url IS NULL) OR (url = ''::text) OR (url ~* '^https?://[^[:space:][:cntrl:]]+$'::text)))"},
       {"tabla":"empleado_enlaces","nombre":"empleado_enlaces_alcance_check","tipo":"c","definicion":"CHECK (((cardinality(alcance) > 0) AND (alcance <@ ARRAY['ver_accesos'::text, 'ver_equipos'::text, 'ver_tickets'::text, 'confirmar_equipo'::text])))"},
       {"tabla":"empleado_enlaces","nombre":"empleado_enlaces_created_by_fkey","tipo":"f","definicion":"FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL"},
       {"tabla":"empleado_enlaces","nombre":"empleado_enlaces_empleado_id_fkey","tipo":"f","definicion":"FOREIGN KEY (empleado_id) REFERENCES empleados(id) ON DELETE CASCADE"},

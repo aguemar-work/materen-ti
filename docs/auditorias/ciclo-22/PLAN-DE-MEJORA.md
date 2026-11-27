@@ -1,6 +1,6 @@
 # Plan de mejora — Ciclo 22 (revisión integral, 2026-11-27)
 
-> **Estado (2026-11-27): ejecutado e integrado en `main`; migración 123 aplicada y function `tickets` desplegada en producción.** Las decisiones D1-D4 se tomaron con la recomendación de la tabla; D5 queda del dueño. Quedan fuera T8, F9 y S6, la validación del CHECK `cuentas_url_http` y el bucket `tickets-adjuntos` (paso del panel).
+> **Estado (2026-11-27): ejecutado e integrado en `main`; migración 123 aplicada y function `tickets` desplegada en producción.** Las decisiones D1-D4 se tomaron con la recomendación de la tabla; D5 queda del dueño. Quedan fuera T8, F9 y S6 y el bucket `tickets-adjuntos` (paso del panel); el CHECK `cuentas_url_http` ya está validado.
 
 ## Alcance y método
 
