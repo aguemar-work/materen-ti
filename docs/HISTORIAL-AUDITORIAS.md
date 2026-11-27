@@ -1811,6 +1811,12 @@ desplegar**; ningún ítem pasa a «Cerrado» hasta que su commit exista en `mai
 desplegado con `scripts/deploy.mjs` (invariante 12). La Fase 4 (documentación) se aplicó en la rama `ciclo-22/mejoras`; sus
 correcciones puntuales no tienen ID propio y quedan registradas en `docs/CHANGELOG.md`.
 
+**Contacto con producción durante el Ciclo 22 (2026-11-27).** Por un descuido se ejecutó `node scripts/test-db.mjs`, que corre
+`tests/db/triggers.test.sql` contra el proyecto vinculado (cada bloque se revierte); se detuvo antes de terminar. Se verificó después con
+`select` de solo lectura: 0 filas `__TEST_CI__`/`__TESTCI`/`__test_ci_` (empresas, tickets, cuentas, plataformas, `auth.users`), la
+secuencia `ticket_codigo_seq` en 532 igual al máximo código en la tabla (no se consumió ningún `TCK-00XX`) y la migración 123 sin aplicar
+(sin `cuentas_url_http` ni fila en `schema_migrations`). No quedó nada que limpiar.
+
 | ID | Hallazgo | Estado |
 |---|---|---|
 | S1 | La búsqueda pública por DNI devuelve el token de seguimiento de cada ticket | **Hecho en la rama `ciclo-22/mejoras`** (function `tickets` sin `token` + vista sin enlace); sin desplegar |
