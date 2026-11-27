@@ -6,7 +6,7 @@ import { getClient } from '../client.js';
 // traen contraseñas; se revelan bajo demanda (auditado) vía passwords.js
 import { cifrarPassword } from '../passwords.js';
 import { toLower, trimText } from '../../core/formatters.js';
-import { mensajeSiUsuarioDuplicado } from '../erroresDb.js';
+import { anotarErrorDb } from '../erroresDb.js';
 
 // Asignación + cuenta + plataforma: la forma que `mapAsignacion` espera.
 const SELECT_ASIGNACION =
@@ -76,7 +76,7 @@ export const cuentasApi = {
     }
 
     const { error: e1 } = await db.from('cuentas').update(updateData).eq('id', cuentaId);
-    if (e1) throw new Error(mensajeSiUsuarioDuplicado(e1) || e1.message);
+    if (e1) throw anotarErrorDb(e1, { entidad: 'cuenta' });
 
     const { data, error: e2 } = await db
       .from('asignaciones_cuenta')

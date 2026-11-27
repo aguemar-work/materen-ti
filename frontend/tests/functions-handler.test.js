@@ -343,6 +343,24 @@ describe('rate-limits fail-closed en funciones públicas', () => {
     expect(consultasDe('empleados')).toHaveLength(0);
   });
 
+  it('tickets.buscarPorDni: nunca devuelve ni consulta el token de seguimiento (Ciclo 22, S1)', async () => {
+    const fila = { codigo: 'TCK-0001', titulo: 'No imprime', estado: 'abierto', created_at: '2026-11-01T10:00:00Z', token: 'secreto-de-seguimiento' };
+    sdk.responder = responderCon({
+      'empleados:select': () => ({ data: { id: 'emp-1' }, error: null }),
+      'tickets:select': () => ({ data: [fila], error: null }),
+    });
+    const r = await tickets(peticion({ action: 'buscarPorDni', dni: '12345678' }, { token: null }));
+    const cuerpo = await r.json();
+    expect(cuerpo.ok).toBe(true);
+    expect(cuerpo.tickets).toHaveLength(1);
+    expect(cuerpo.tickets[0]).toMatchObject({ codigo: 'TCK-0001', estado: 'abierto', encuestaPendiente: false });
+    expect(JSON.stringify(cuerpo)).not.toContain('secreto-de-seguimiento');
+    expect(cuerpo.tickets[0]).not.toHaveProperty('token');
+    for (const q of consultasDe('tickets', 'select')) {
+      expect(q.cols).not.toMatch(/token/);
+    }
+  });
+
   it('tickets.crear (público): si la RPC (rate-limit + ticket + evento) falla, no se sube ninguna captura', async () => {
     sdk.responder = responderCon({ 'crear_ticket_publico:rpc': () => FALLA_BD });
     const adjunto = { contenidoBase64: btoa('\xff\xd8\xff\xda\x00\x02\xff\xd9') };

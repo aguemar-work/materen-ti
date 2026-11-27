@@ -1,5 +1,9 @@
 # Anexo E — Inventario del frontend (`frontend/src`) (Fase 0, Ciclo 21)
 
+> **Instantánea al 2026-10-05** (aviso añadido en el Ciclo 22, 2026-11-27). Describe el estado de esa
+> fecha, no el vigente: el estado de cada hallazgo y de cada pendiente está en
+> `docs/HISTORIAL-AUDITORIAS.md` (sección «Ciclo 21» y posteriores) y en `docs/CHANGELOG.md`.
+
 Fuente: lectura directa del código en la rama `rediseno/sistema-visual` (subagente, 2026-10-01, solo lectura; la única ejecución fue `npx vitest run`, que no escribe en el repo). `S/` = `frontend/src/`, `T/` = `frontend/tests/`. [V] = Verificado leyendo el código; [I] = Inferido.
 
 ## 1. Rutas y guard

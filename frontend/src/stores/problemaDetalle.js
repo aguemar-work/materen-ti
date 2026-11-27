@@ -3,6 +3,10 @@ import { insforgeApi } from '../api/insforge.js';
 import { anotarErrorDb } from '../api/erroresDb.js';
 import { gettersStaff } from './gettersStaff.js';
 
+// Contador de cargas de la ficha (no reactivo): una respuesta tardía de un
+// problema anterior no pisa al actual. Misma idea que stores/ticketDetalle.js.
+let peticionActual = 0;
+
 // Detalle de un problema: título/descripción/causa raíz, tickets vinculados
 // y acciones correctivas. Mismo patrón que stores/ticketDetalle.js: state
 // plano, actions async que lanzan (la vista captura y muestra el toast) —
@@ -22,6 +26,8 @@ export const useProblemaDetalleStore = defineStore('problemaDetalle', {
 
   actions: {
     async cargar(id) {
+      const mia = ++peticionActual;
+      const vigente = () => mia === peticionActual;
       this.cargando = true;
       this.error = null;
       try {
@@ -29,6 +35,7 @@ export const useProblemaDetalleStore = defineStore('problemaDetalle', {
           insforgeApi.getProblema(id),
           insforgeApi.nombresStaff(),
         ]);
+        if (!vigente()) return;
         this.problema = problema;
         this.staffLista = staff;
         if (problema) {
@@ -36,14 +43,16 @@ export const useProblemaDetalleStore = defineStore('problemaDetalle', {
             insforgeApi.listTicketsVinculados(id),
             insforgeApi.listAccionesCorrectivas(id),
           ]);
+          if (!vigente()) return;
           this.ticketsVinculados = tickets;
           this.accionesCorrectivas = acciones;
         }
       } catch (e) {
-        this.error = e?.message || 'Error al cargar el problema';
-        throw e;
+        const traducido = anotarErrorDb(e, { entidad: 'problema', porDefecto: 'Error al cargar el problema' });
+        if (vigente()) this.error = traducido.message;
+        throw traducido;
       } finally {
-        this.cargando = false;
+        if (vigente()) this.cargando = false;
       }
     },
 
@@ -96,6 +105,7 @@ export const useProblemaDetalleStore = defineStore('problemaDetalle', {
     },
 
     limpiar() {
+      peticionActual++; // descarta lo que esté en vuelo
       this.$reset();
     },
   },

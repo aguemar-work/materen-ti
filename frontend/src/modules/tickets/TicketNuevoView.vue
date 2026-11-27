@@ -1,20 +1,16 @@
 <script setup>
 // Página PÚBLICA (sin sesión): formulario de creación de ticket.
-// Siempre se pide el DNI para intentar el match automático (un correo
-// puede repetirse entre empleados o una persona tener varios, el DNI no —
-// si no hay match, el ticket se crea igual, sin bloquear).
-//
-// Antes existía una segunda ruta de entrada (?entrega=<token>, llegando
-// desde /entrega/:token) que autoidentificaba al empleado sin pedir DNI,
-// reutilizando el token de entrega de credenciales ya consumido. Se
-// retiró (2026-08-17, verificación de auditoría externa): ese token
-// quedaba en la URL/historial del navegador con un propósito distinto al
-// que lo generó. functions/tickets.ts sigue aceptando `tokenEntrega` en
-// el body por compatibilidad, pero este formulario ya no lo envía.
-import { ref, computed, onMounted } from 'vue';
+// Siempre se pide el DNI para el match automático (un correo puede repetirse
+// entre empleados, el DNI no); sin match, el ticket se crea igual.
+// La ruta ?entrega=<token> (autoidentificaba sin DNI con el token de entrega
+// ya consumido) se retiró el 2026-08-17: ese token quedaba en la URL y el
+// historial con otro propósito. functions/tickets.ts aún acepta `tokenEntrega`
+// por compatibilidad, pero este formulario ya no lo envía.
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { catalogoTickets, crearTicket, MENSAJES_ERROR_TICKETS } from '../../api/ticketsPublicos.js';
 import { comprimirImagen, archivoABase64 } from '../../core/imagenes.js';
 import { esDniValido } from '../../core/utils.js';
+import { traducirErrorDb } from '../../api/erroresDb.js';
 import { resolverAvisoCategoria, CREACION_TICKETS_CERRADA } from '../../core/dominio-tickets.js';
 import AppPortal from '../../components/ui/AppPortal.vue';
 import AppButton from '../../components/ui/AppButton.vue';
@@ -87,13 +83,17 @@ async function onArchivoSeleccionado(e) {
   if (!file) return;
   try {
     archivo.value = await comprimirImagen(file);
+    URL.revokeObjectURL(previewUrl.value); // suelta la vista previa anterior (no-op si estaba vacía)
     previewUrl.value = URL.createObjectURL(archivo.value);
   } catch {
     error.value = 'No se pudo procesar la imagen. Intente con otra captura.';
   }
 }
 
+onBeforeUnmount(() => URL.revokeObjectURL(previewUrl.value));
+
 function quitarArchivo() {
+  URL.revokeObjectURL(previewUrl.value);
   archivo.value = null;
   previewUrl.value = '';
 }
@@ -129,7 +129,7 @@ async function enviar() {
     });
     estado.value = 'confirmacion';
   } catch (e) {
-    error.value = e?.message || 'No se pudo registrar la solicitud';
+    error.value = traducirErrorDb(e, { porDefecto: 'No se pudo registrar la solicitud' }).mensaje;
     estado.value = 'formulario';
   }
 }
@@ -142,7 +142,7 @@ async function cargarCatalogo() {
     subcategorias.value = catalogo.subcategorias;
     estado.value = 'formulario';
   } catch (e) {
-    error.value = e?.message || 'No se pudo cargar el formulario';
+    error.value = traducirErrorDb(e, { porDefecto: 'No se pudo cargar el formulario' }).mensaje;
     estado.value = 'error_catalogo';
   }
 }

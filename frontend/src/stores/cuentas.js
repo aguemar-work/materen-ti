@@ -15,6 +15,10 @@ async function mutar(accion) {
   }
 }
 
+// Contador de cargas por empleado (no reactivo): la respuesta de un empleado
+// anterior no pisa la lista del actual al navegar rápido.
+let peticionActual = 0;
+
 export const useCuentasStore = defineStore('cuentas', {
   state: () => ({
     lista: [],
@@ -25,16 +29,19 @@ export const useCuentasStore = defineStore('cuentas', {
 
   actions: {
     async cargarPorEmpleado(empleadoId) {
+      const mia = ++peticionActual;
       this.cargando = true;
       this.error = null;
       this.empleadoActual = empleadoId;
       try {
-        this.lista = await insforgeApi.listCuentasPorEmpleado(empleadoId);
+        const cuentas = await insforgeApi.listCuentasPorEmpleado(empleadoId);
+        if (mia === peticionActual) this.lista = cuentas;
       } catch (e) {
-        this.error = anotarErrorDb(e, { entidad: 'cuenta', porDefecto: 'Error al cargar cuentas' }).message;
-        throw e;
+        const traducido = anotarErrorDb(e, { entidad: 'cuenta', porDefecto: 'Error al cargar cuentas' });
+        if (mia === peticionActual) this.error = traducido.message;
+        throw traducido;
       } finally {
-        this.cargando = false;
+        if (mia === peticionActual) this.cargando = false;
       }
     },
 

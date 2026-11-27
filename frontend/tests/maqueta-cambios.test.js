@@ -20,7 +20,7 @@ const nuevo = (db, extra = {}) => RPC.crear_cambio(db, {
 });
 const eventos = (db, c) => db.cambio_eventos.filter((e) => e.cambio_id === c.id).map((e) => e.evento);
 
-beforeEach(() => definirActorCambios({ id: 'u-jefe', esJefe: true, email: 'jefe@materen.pe' }));
+beforeEach(() => definirActorCambios({ id: 'u-jefe', esJefe: true, email: 'jefe@demo.test' }));
 
 describe('el catálogo de la maqueta es espejo de la migración 107', () => {
   it('los 10 servicios: id, nombre, descripción, criticidad y horario', () => {
@@ -157,7 +157,7 @@ describe('transicionar, aprobar y rechazar', () => {
   it('aprobar y rechazar son de un jefe: 42501 por la RPC de aprobar, P0001 por transicionar', () => {
     const db = base();
     const c = nuevo(db, { p_enviar: true });
-    definirActorCambios({ id: 'u-asis-1', esJefe: false, email: 'dhuaman@materen.pe' });
+    definirActorCambios({ id: 'u-asis-1', esJefe: false, email: 'asistente@demo.test' });
     expect(rechazo(() => RPC.aprobar_cambio(db, { p_cambio_id: c.id }))).toMatchObject({ code: '42501', message: 'No autorizado' });
     expect(rechazo(() => RPC.rechazar_cambio(db, { p_cambio_id: c.id, p_motivo: 'No' }))).toMatchObject({ code: '42501' });
     expect(rechazo(() => RPC.transicionar_cambio(db, { p_cambio_id: c.id, p_destino: 'aprobado' })))

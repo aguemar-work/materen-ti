@@ -9,7 +9,7 @@
 >
 > Base técnica: Tailwind v4 (tema en el `@theme` de `styles/main.css`) +
 > PrimeVue v4 Unstyled solo a través de los wrappers de `components/ui/`.
-> Reglas técnicas del wrapper: `frontend/AGENTS.md`, sección "UI/UX".
+> Reglas técnicas del wrapper: `frontend/AGENTS.md` (secciones Base, Reglas de componentes, Deep-links y filtros, Accesibilidad y copy).
 >
 > **Qué NO se toca en un rediseño** (decisión de producto): la paleta (rampa
 > `primary-*` + grises de Tailwind), la tipografía (Inter Variable) y la
@@ -19,10 +19,13 @@
 > **Versión "Expediente"** (plan de mejora Ciclo 21,
 > `docs/auditorias/ciclo-21/PLAN-DE-MEJORA.md` §3): se suma a V2 con las
 > reglas 14 a 25, el mapa único de tonos, las piezas `AppCodigo`, `AppSello`,
-> `AppCaratula` y `AppLibro` y la hoja imprimible. **Estado: la base está
-> construida (tonos, piezas, `impresion.css`, reglas en `patrones-ui.mjs`);
-> las pantallas todavía no la adoptan.** Cada módulo la adopta junto con su
-> rediseño; hasta entonces sigue vigente la receta V2 de §4. Ver §1.1.
+> `AppCaratula` y `AppLibro` y la hoja imprimible. **Estado (verificado
+> en el Ciclo 22, 2026-11-27): la base está construida (tonos, piezas,
+> `impresion.css`, reglas en `patrones-ui.mjs`) y las piezas están adoptadas:
+> `AppCodigo`, `AppSello`, `AppCaratula` y `AppLibro` aparecen en 40 archivos de
+> `frontend/src/modules/`.** La adopción puede no ser total pantalla por pantalla
+> (los incumplimientos heredados siguen en `scripts/patrones-ui.baseline.json`).
+> Ver §1.1.
 
 ## 1. Principios
 
@@ -83,16 +86,18 @@ cada registro tiene un número, abre con una carátula y lleva un libro de
 movimientos; lo que se imprime y se firma es la misma hoja que se ve en
 pantalla. Las reglas 1 a 13 **se mantienen**; estas 12 se suman.
 
-> **Estado de adopción (2026-10-01).** Construido: `core/tonos.js` (regla 24 y
+> **Estado de adopción (2026-10-01; actualizado el 2026-11-27: las piezas ya están
+> adoptadas por las pantallas, ver el encabezado).** Construido: `core/tonos.js` (regla 24 y
 > el mapa de §1.2, ya consumido por `BadgeEstado`/`AppTag` y los
 > `core/dominio-*.js`), `AppCodigo`, `AppSello`, `AppCaratula`, `AppLibro`,
 > `styles/impresion.css` y las 15 reglas nuevas de
-> `scripts/patrones-ui.mjs` (§3.5). **Pendiente:** que las pantallas usen las
-> piezas (se adoptan por módulo). Mientras tanto el árbol incumple varias
-> reglas; esos incumplimientos están congelados en
+> `scripts/patrones-ui.mjs` (§3.5). **Que las pantallas usen las
+> piezas** (se adopta por módulo) estaba pendiente el 2026-10-01 y hoy está hecho en lo esencial;
+> el árbol puede incumplir aún algunas reglas y esos incumplimientos están congelados en
 > `scripts/patrones-ui.baseline.json` y CI solo falla ante incumplimientos
 > nuevos. Las reglas que dependen de una pantalla aún no rediseñada se marcan
-> abajo con *(pieza nueva, aún no adoptada por las pantallas)*.
+> abajo con *(pieza nueva, aún no adoptada por las pantallas)*; esas marcas
+> son de la fecha original y las cuatro piezas ya están adoptadas.
 
 14. **Los identificadores son el nombre del expediente.** Todo código del
     dominio (`TCK-0281`, código de equipo, `codigo_almacen`, serie, DNI,
@@ -104,7 +109,7 @@ pantalla. Las reglas 1 a 13 **se mantienen**; estas 12 se suman.
     En tablas el identificador va en columna propia de ancho fijo, primera
     después de prioridad/estado. El buscador global trata un código completo
     como número de expediente: Enter abre el registro, no una lista.
-    *(`AppCodigo`: pieza nueva, aún no adoptada por las pantallas.)*
+    *(`AppCodigo`: pieza adoptada por las pantallas.)*
 15. **Los estados son sellos, no pastillas con ícono.** `AppTag` sigue siendo
     el único render de tag (20 px, fondo tenue) y, en los tags de estado,
     pierde `icono` y `punto`: un estado es una palabra. `AppSello` (escalón 2
@@ -114,7 +119,7 @@ pantalla. Las reglas 1 a 13 **se mantienen**; estas 12 se suman.
     30/09, RECHAZADO, BAJA 12/08/2026, DE BAJA, PERDIDO. Un sello por
     carátula, nunca en filas de tabla. Tonos: gris (terminal neutro), verde
     (cerrado conforme), rojo (rechazado, perdido); el texto siempre está
-    presente. *(`AppSello`: pieza nueva, aún no adoptada por las pantallas.
+    presente. *(`AppSello`: pieza adoptada por las pantallas.
     El retiro de `icono`/`punto` de los tags de estado llega con cada
     módulo.)*
 16. **Jerarquía tipográfica de expediente, con Inter y tres pesos.** 400, 500
@@ -153,7 +158,7 @@ pantalla. Las reglas 1 a 13 **se mantienen**; estas 12 se suman.
     cajas de ícono, sin riel vertical. Los mensajes de un ticket son un
     segundo tipo de fila del mismo libro. Historiales con lo más reciente
     arriba; conversación de ticket con lo más reciente abajo y el composer al
-    pie. *(`AppLibro`: pieza nueva, aún no adoptada por las pantallas. Con la
+    pie. *(`AppLibro`: pieza adoptada por las pantallas. Con la
     fecha en dos líneas la fila mide ~48 px; 40 px es el mínimo.)*
 20. **Toda ficha abre con carátula: `AppCaratula`.** (1) rótulo +
     identificador: "EMPLEADO · DNI 45678912", "TICKET · TCK-0281 ·
@@ -161,7 +166,7 @@ pantalla. Las reglas 1 a 13 **se mantienen**; estas 12 se suman.
     terminal; (3) `dl` horizontal de 3 a 6 pares rótulo/valor; acciones a la
     derecha, una sola sólida; regla horizontal a sangre. Sin avatar grande
     (queda en listas y menú de usuario). Sin "← Volver". *(`AppCaratula`:
-    pieza nueva, aún no adoptada por las pantallas.)*
+    pieza adoptada por las pantallas.)*
 21. **El vacío se registra, no se ilustra.** Dato ausente: "Sin registrar" en
     gris. Sección sin filas: **una fila de libro** en gris ("— Sin
     movimientos registrados") con la acción como enlace de texto en la misma
@@ -351,10 +356,10 @@ una decisión para pedir, no para completar.
 | `AppKpi` | Indicador con cifra | `label`, `valor`, `detalle`, `icono`, `tono`, `to` (enlace al listado que explica la cifra) |
 | `AppVacio` | Estado vacío | `titulo`, `mensaje`, `icono`, `variante` (pagina/seccion); slot = acción |
 | `AppTag` | Todo tag/pastilla, 20px (único render de tag del sistema). Los colores salen de `core/tonos.js` | `tono` (semántico: accion/trabajando/espera/ok/neutro/critico/categoria; o el histórico neutral/success/warning/danger/purple/sky/teal; `info` solo por compatibilidad), `rango` (prioridad y severidad: mayúsculas semibold), `icono`, `punto` |
-| `AppCodigo` | Identificador del dominio (`TCK-0281`, código de equipo, serie, DNI): Inter `tabular-nums`, prefijo gris, dígitos oscuros (regla 14). **Pieza nueva, aún no adoptada por las pantallas** | `valor`, `prefijo?` (se separa solo en `TCK-0281`), `titulo?` (el `title`); sin valor, "Sin registrar" |
-| `AppSello` | Estado terminal en carátula e impresión: solo borde, sin fondo, `rounded-sm`, 11px mayúsculas (regla 15). Un sello por carátula, nunca en filas. **Pieza nueva, aún no adoptada** | `tono` (neutro/ok/critico); el texto va en el slot |
-| `AppCaratula` | Apertura de toda ficha: rótulo + `h1` + sello + `dl` horizontal de 3 a 6 pares + acciones, con regla a sangre (regla 20). **Pieza nueva, aún no adoptada** | `rotulo`, `titulo` (el `h1`), `datos` [{rotulo, valor}]; slots `rotulo`, `sello`, `acciones`, `valor-<i>` |
-| `AppLibro` | Único render de historial: `<table>` Fecha · Movimiento · Detalle · Por · Ref. (regla 19), sin puntos ni íconos. **Pieza nueva, aún no adoptada** | `filas` [{fecha, movimiento, detalle?, por?, ref?: {texto, to?}}] o de tipo `mensaje` [{tipo:'mensaje', fecha, autor, visibilidad:'visible'\|'interna', texto}], `vacio`, `etiqueta`; slot `vacio` |
+| `AppCodigo` | Identificador del dominio (`TCK-0281`, código de equipo, serie, DNI): Inter `tabular-nums`, prefijo gris, dígitos oscuros (regla 14). **Pieza adoptada por las pantallas** | `valor`, `prefijo?` (se separa solo en `TCK-0281`), `titulo?` (el `title`); sin valor, "Sin registrar" |
+| `AppSello` | Estado terminal en carátula e impresión: solo borde, sin fondo, `rounded-sm`, 11px mayúsculas (regla 15). Un sello por carátula, nunca en filas. **Pieza adoptada por las pantallas** | `tono` (neutro/ok/critico); el texto va en el slot |
+| `AppCaratula` | Apertura de toda ficha: rótulo + `h1` + sello + `dl` horizontal de 3 a 6 pares + acciones, con regla a sangre (regla 20). **Pieza adoptada por las pantallas** | `rotulo`, `titulo` (el `h1`), `datos` [{rotulo, valor}]; slots `rotulo`, `sello`, `acciones`, `valor-<i>` |
+| `AppLibro` | Único render de historial: `<table>` Fecha · Movimiento · Detalle · Por · Ref. (regla 19), sin puntos ni íconos. **Pieza adoptada por las pantallas** | `filas` [{fecha, movimiento, detalle?, por?, ref?: {texto, to?}}] o de tipo `mensaje` [{tipo:'mensaje', fecha, autor, visibilidad:'visible'\|'interna', texto}], `vacio`, `etiqueta`; slot `vacio` |
 | `AppAvatar` | Iniciales con tono estable | `nombre`, `tamano` (sm/md/lg/xl) |
 | `AppDialog` | Modal de formulario sobre PrimeVue | ver su cabecera |
 | `AppMenu` (vía `components/shared/MenuAcciones.vue`) | Menú ⋮ | `acciones` [{icono,label,onClick,danger?,disabled?,visible?,separador?}] |
@@ -550,8 +555,8 @@ atado a otra pieza:
 - **Avisos inline**: `.notif`, `.notif--{danger,success,warning,info}`,
   `.notif--inline`, `.notif__texto`/`__titulo`/`__detalle`/`__cerrar`.
 - **Botón solo-ícono**: `.icon-btn` (+ `.danger`).
-- **Atadas a un componente** (se tocan solo junto con él): `.modal-*` y las
-  transiciones de `AppDialog`, `.combo-*` (`BuscadorCombo`),
+- **Atadas a un componente** (se tocan solo junto con él): las
+  transiciones de `AppDialog` (sus clases `.modal-*` ya no existen), `.combo-*` (`BuscadorCombo`),
   `.selector-vista*` (`SelectorVista`), `.solo-escritorio`.
 - **Revelado de contraseñas**: `.cred*` — su marcado NO se toca (lo audita
   `useRevelado`).

@@ -6,6 +6,7 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { abrirEncuesta, responderEncuesta, MENSAJES_ERROR_ENCUESTA } from '../../api/encuestaPublica.js';
 import { respuestaValida } from '../../core/dominio-encuestas.js';
+import { traducirErrorDb } from '../../api/erroresDb.js';
 import AppPortal from '../../components/ui/AppPortal.vue';
 import AppButton from '../../components/ui/AppButton.vue';
 import PreguntaCampo from './PreguntaCampo.vue';
@@ -51,7 +52,7 @@ async function guardar() {
     await responderEncuesta(slug, { ...respuestas });
     estado.value = 'confirmacion';
   } catch (e) {
-    error.value = e?.message || 'No se pudo enviar la respuesta';
+    error.value = traducirErrorDb(e, { porDefecto: 'No se pudo enviar la respuesta' }).mensaje;
     estado.value = 'formulario';
   }
 }
@@ -64,7 +65,7 @@ onMounted(async () => {
     preguntas.value = datos.preguntas;
     estado.value = 'formulario';
   } catch (e) {
-    error.value = e?.message || MENSAJES_ERROR_ENCUESTA.no_disponible;
+    error.value = traducirErrorDb(e, { porDefecto: MENSAJES_ERROR_ENCUESTA.no_disponible }).mensaje;
     estado.value = 'error';
   }
 });

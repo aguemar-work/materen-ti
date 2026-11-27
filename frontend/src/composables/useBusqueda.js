@@ -24,6 +24,17 @@ export function useBusqueda({
   const cargando = ref(false);
   let timer = null;
 
+  // `onBuscar` puede ser async: una promesa rechazada que nadie recoge es un
+  // «unhandled rejection» (y en la consola nada dice de dónde vino). El error
+  // de la búsqueda lo muestra quien la hace; acá solo se evita que escape.
+  async function llamar(q) {
+    try {
+      await onBuscar(q);
+    } catch (e) {
+      console.warn('[useBusqueda] la búsqueda falló:', e);
+    }
+  }
+
   function procesar(valor) {
     const q = valor.trim();
     return sanitizar ? sanitizarTermino(q) : q.toLowerCase();
@@ -34,17 +45,17 @@ export function useBusqueda({
     const qProcesado = procesar(valor);
     if (qProcesado.length < umbralMinimo) {
       cargando.value = false;
-      onBuscar(qProcesado);
+      llamar(qProcesado);
       return;
     }
     if (debounceMs <= 0) {
-      onBuscar(qProcesado);
+      llamar(qProcesado);
       return;
     }
     cargando.value = true;
     timer = setTimeout(async () => {
       try {
-        await onBuscar(qProcesado);
+        await llamar(qProcesado);
       } finally {
         cargando.value = false;
       }

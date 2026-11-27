@@ -23,10 +23,15 @@ export function crearRefrescoDebounced(fn, { delayMs = REFRESCO_LISTA_DEBOUNCE_M
   function ejecutar() {
     huboEventoPendiente = false;
     enCurso = true;
-    Promise.resolve(fn(ultimoPayload)).finally(() => {
-      enCurso = false;
-      if (huboEventoPendiente) ejecutar();
-    });
+    // Un refresco que falla (red caída, error de la lista) no debe quedar como
+    // promesa rechazada sin recoger ni dejar `enCurso` encendido: se avisa y
+    // la siguiente ráfaga vuelve a intentar.
+    new Promise((resolver) => resolver(fn(ultimoPayload)))
+      .catch((e) => console.warn('[realtime] el refresco falló:', e))
+      .finally(() => {
+        enCurso = false;
+        if (huboEventoPendiente) ejecutar();
+      });
   }
 
   return function refrescoDebounced(payload) {
@@ -74,8 +79,15 @@ export function useRealtimeRefresco(canal, callback, opciones = {}) {
     try {
       rt = getClient().realtime;
       if (!rt.isConnected) await rt.connect();
+      if (!activo) return; // se desmontó mientras conectaba: no hay a qué suscribirse
       const res = await rt.subscribe(canal);
-      if (!activo) return;
+      if (!activo) {
+        // La vista se desmontó mientras conectaba: onUnmounted ya corrió (y su
+        // unsubscribe no tenía nada que soltar todavía). Se suelta acá, o la
+        // suscripción quedaría viva para siempre.
+        if (res.ok) rt.unsubscribe(canal);
+        return;
+      }
       if (!res.ok) {
         console.warn(`[realtime] no se pudo suscribir a "${canal}":`, res.error);
         return;

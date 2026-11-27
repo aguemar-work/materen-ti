@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { insforgeApi } from '../api/insforge.js';
+import { anotarErrorDb } from '../api/erroresDb.js';
 
 // Lista de plantillas de encuesta — pocas filas esperadas (catálogo chico,
 // no paginado). Rondas y respuestas de una encuesta viven como estado
@@ -19,8 +20,9 @@ export const useEncuestasStore = defineStore('encuestas', {
       try {
         this.lista = await insforgeApi.listEncuestas();
       } catch (e) {
-        this.error = e?.message || 'Error al cargar las encuestas';
-        throw e;
+        const t = anotarErrorDb(e, { porDefecto: 'Error al cargar las encuestas' });
+        this.error = t.message;
+        throw t;
       } finally {
         this.cargando = false;
       }

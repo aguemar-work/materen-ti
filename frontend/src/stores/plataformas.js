@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { insforgeApi } from '../api/insforge.js';
+import { anotarErrorDb } from '../api/erroresDb.js';
 
 export const usePlataformasStore = defineStore('plataformas', {
   state: () => ({
@@ -15,8 +16,9 @@ export const usePlataformasStore = defineStore('plataformas', {
       try {
         this.lista = await insforgeApi.listPlataformas();
       } catch (e) {
-        this.error = e?.message || 'Error al cargar plataformas';
-        throw e;
+        const t = anotarErrorDb(e, { porDefecto: 'Error al cargar plataformas' });
+        this.error = t.message;
+        throw t;
       } finally {
         this.cargando = false;
       }

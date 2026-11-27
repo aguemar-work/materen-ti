@@ -4,6 +4,8 @@
 // los CERRADOS con encuesta de satisfacción pendiente (nunca el resto del
 // historial cerrado) — la edge function nunca revela si el DNI
 // corresponde o no a un empleado real.
+// Ciclo 22 (S1): la lista NO enlaza a la ficha. El DNI no es un secreto, así
+// que el enlace de seguimiento (bearer token) ya no se devuelve aquí.
 import { ref, computed } from 'vue';
 import { buscarTicketsPorDni, MENSAJES_ERROR_TICKETS } from '../../api/ticketsPublicos.js';
 import { formatFecha } from '../../core/formatters.js';
@@ -115,24 +117,27 @@ async function buscar() {
         ese DNI.
       </p>
       <ul v-else class="mt-3 flex flex-col gap-2">
-        <li v-for="t in resultados" :key="t.token">
-          <RouterLink
-            class="flex items-center gap-3 rounded-lg border border-gray-200 px-4 py-3 no-underline transition-colors duration-150 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-            :to="{ name: t.encuestaPendiente ? 'ticket-satisfaccion' : 'ticket-seguimiento', params: { token: t.token } }"
-          >
-            <span class="flex min-w-0 flex-1 flex-col gap-1">
-              <span class="flex flex-wrap items-center gap-2">
-                <span class="font-mono text-xs font-medium text-gray-500 tabular-nums">{{ t.codigo }}</span>
-                <AppTag v-if="t.encuestaPendiente" tono="info" icono="ti ti-mood-smile">Encuesta pendiente</AppTag>
-                <BadgeEstado v-else tipo="ticket" :valor="t.estado" />
-              </span>
-              <span class="text-sm font-medium text-gray-900 [overflow-wrap:anywhere]">{{ t.titulo }}</span>
-              <span class="text-xs text-gray-500">Creado el {{ formatFecha(t.creado) }}</span>
+        <li
+          v-for="t in resultados"
+          :key="t.codigo"
+          class="flex items-center gap-3 rounded-lg border border-gray-200 px-4 py-3"
+        >
+          <span class="flex min-w-0 flex-1 flex-col gap-1">
+            <span class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs font-medium text-gray-500 tabular-nums">{{ t.codigo }}</span>
+              <AppTag v-if="t.encuestaPendiente" tono="info" icono="ti ti-mood-smile">Encuesta pendiente</AppTag>
+              <BadgeEstado v-else tipo="ticket" :valor="t.estado" />
             </span>
-            <i class="ti ti-chevron-right shrink-0 text-lg text-gray-500" aria-hidden="true"></i>
-          </RouterLink>
+            <span class="text-sm font-medium text-gray-900 [overflow-wrap:anywhere]">{{ t.titulo }}</span>
+            <span class="text-xs text-gray-500">Creado el {{ formatFecha(t.creado) }}</span>
+          </span>
         </li>
       </ul>
+      <p v-if="resultados.length" class="mt-3 text-xs text-gray-500">
+        Por seguridad, el detalle de cada ticket solo se abre con el enlace de
+        seguimiento que recibió al crearlo. Si lo perdió, solicite el enlace al
+        área de TI.
+      </p>
     </section>
 
     <template #pie>

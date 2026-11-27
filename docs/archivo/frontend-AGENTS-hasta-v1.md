@@ -1,10 +1,17 @@
 # AGENTS.md
 
+> Archivado el 2026-09-25 (promoción de la v2 de AGENTS.md); aviso añadido en el
+> Ciclo 22 (2026-11-27). Es la versión v1 de `frontend/AGENTS.md`, con los reglamentos y el
+> estado de esa fecha. Solo referencia histórica: nada de esto está vigente. Las reglas
+> vigentes están en `AGENTS.md` y `frontend/AGENTS.md`, y el estado del repo en
+> `docs/HISTORIAL-AUDITORIAS.md` y `docs/CHANGELOG.md`. Los enlaces relativos de este
+> archivo se corrigieron para resolver desde `docs/archivo/`.
+
 > **Materen — Sistema TI**: panel interno de inventario de empleados, accesos,
 > tickets, correos, licencias y equipos. **UI sobre PrimeVue v4 Unstyled +
 > Tailwind v4 desde el 2026-09-07** (Carbon se retiró el 2026-09-05; reglas
 > en la sección "UI/UX" de este archivo). Lo rescatado del sistema anterior:
-> [`docs/NOTAS-DISENO-ANTERIOR.md`](../docs/NOTAS-DISENO-ANTERIOR.md).
+> [`docs/NOTAS-DISENO-ANTERIOR.md`](../NOTAS-DISENO-ANTERIOR.md).
 
 **Estado del repo — a propósito no se anota a mano acá.** Este encabezado
 llevaba una fecha y una lista de migraciones escritas a mano, y quedó 14 días y
@@ -31,7 +38,7 @@ Contexto para agentes de código. Lee también el `README.md` (dominio, flujos,
 modelo de seguridad y estructura del repo), `docs/PANORAMA-SISTEMA.md`
 (esquema real y decisiones verificadas), `docs/HISTORIAL-AUDITORIAS.md`
 (hallazgos de seguridad/calidad con su estado) y
-[`docs/GOTCHAS-CLI.md`](docs/GOTCHAS-CLI.md) — **obligatorio antes de aplicar
+[`docs/GOTCHAS-CLI.md`](../GOTCHAS-CLI.md) — **obligatorio antes de aplicar
 una migración**, ahí viven los tres gotchas del CLI de InsForge con su
 workaround (se movieron ahí el 2026-08-31: son detalle de ejecución que no
 hacía falta cargar en cada tarea, pero perderlos cuesta una migración a
@@ -65,7 +72,7 @@ no compitan por atención con el resto del contexto.
    admin bypasea RLS. Una validación que solo existe del lado del cliente no es
    una validación.
 6. **No usar `db migrations up`.** Leer
-   [`docs/GOTCHAS-CLI.md`](docs/GOTCHAS-CLI.md) antes de aplicar una migración y
+   [`docs/GOTCHAS-CLI.md`](../GOTCHAS-CLI.md) antes de aplicar una migración y
    verificar con un `select` después — siempre.
 7. **No quitar `functionsUrl` de `getClient()`** (`api/client.js`). El SDK
    adivina un host que no existe en este backend, y lo cambió entre versiones
@@ -618,7 +625,7 @@ cuándo y si la contraseña se rotó después.
  en español), un archivo por migración como fuente de verdad. **NO se usa `db
  migrations up`** (nombres incompatibles con el formato timestamp que exige ese
  subsistema). **Antes de aplicar una migración, leer
- [`docs/GOTCHAS-CLI.md`](docs/GOTCHAS-CLI.md)**: el CLI tiene tres fallas
+ [`docs/GOTCHAS-CLI.md`](../GOTCHAS-CLI.md)**: el CLI tiene tres fallas
  conocidas con causa raíz distinta (DDL rechazado, dollar-quoting,
  `ENAMETOOLONG` en Windows), cada una con su propio workaround. Y
  **verificar el resultado con un `select` después de aplicar es obligatorio**

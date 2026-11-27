@@ -17,7 +17,8 @@
 // pinta y avisa con `accion`: el manejador es de la vista.
 import { computed } from 'vue';
 import { accionesExpediente, nombreCompleto as nombreCompletoDe } from '../../core/dominio-empleados.js';
-import { enmascararDni, fechaISO, formatFecha, formatTelefono } from '../../core/formatters.js';
+import { fechaISO, formatFecha, formatTelefono } from '../../core/formatters.js';
+import { enmascararDni } from '../../core/dni.js';
 import BadgeEstado from '../../components/shared/BadgeEstado.vue';
 import MenuAcciones from '../../components/shared/MenuAcciones.vue';
 import AppButton from '../../components/ui/AppButton.vue';

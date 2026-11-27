@@ -85,9 +85,17 @@ function aplicarFiltroSituacion(query, situacion) {
 async function queryEquipos({
   q = '', tipoIds = [], empresaIds = [], situacion = '', orden,
 } = {}, { conteo = false } = {}) {
+  // «Con personas» / «En ubicaciones» filtran por columnas de la asignación
+  // activa. Sin `!inner`, PostgREST aplica ese filtro solo al embebido y
+  // devuelve igual TODOS los equipos operativos (con la lista vacía): el
+  // listado y su conteo mostraban de más. Con `!inner` el filtro recorta
+  // también la fila padre.
+  const select = ['asignado', 'en_ubicacion'].includes(situacion)
+    ? SELECT_EQUIPO.replace('asignaciones_equipo(', 'asignaciones_equipo!inner(')
+    : SELECT_EQUIPO;
   let query = getClient().database
     .from('equipos')
-    .select(SELECT_EQUIPO, conteo ? { count: 'exact' } : undefined)
+    .select(select, conteo ? { count: 'exact' } : undefined)
     .is('deleted_at', null);
   if (tipoIds.length) query = query.in('tipo_id', tipoIds);
   if (empresaIds.length) query = query.in('empresa_id', empresaIds);

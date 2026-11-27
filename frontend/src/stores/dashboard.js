@@ -77,5 +77,18 @@ export const useDashboardStore = defineStore('dashboard', () => {
   // vigentes sin asignar). 0 sin módulo tickets o antes de la primera carga.
   const sinAsignar = computed(() => ticketsSinAsignar(resumen.value));
 
-  return { resumen, cargando, error, errores, ultimaCarga, sinAsignar, cargar, cargarSiHaceFalta };
+  // Cierre de sesión (stores/auth.js#reiniciarStores): descarta el resumen de
+  // quien salió. Una carga en curso termina y escribe, pero la siguiente
+  // pantalla vuelve a pedir (el intento reciente se olvida).
+  function reiniciar() {
+    resumen.value = null;
+    cargando.value = false;
+    error.value = '';
+    errores.value = [];
+    ultimaCarga.value = null;
+    enCurso = null;
+    ultimoIntento = 0;
+  }
+
+  return { resumen, cargando, error, errores, ultimaCarga, sinAsignar, cargar, cargarSiHaceFalta, reiniciar };
 });

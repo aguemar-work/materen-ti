@@ -101,14 +101,23 @@ describe('useCrudCatalogo', () => {
   });
 
   it('un error al guardar queda en errorForm y libera el botón', async () => {
-    const { crud } = montar({ crear: () => Promise.reject(new Error('duplicate key')) });
+    const { crud } = montar({ crear: () => Promise.reject(new Error('Ya hay un tipo con ese nombre.')) });
     crud.abrirNueva();
 
     await crud.guardar();
 
-    expect(crud.errorForm.value).toBe('duplicate key');
+    expect(crud.errorForm.value).toBe('Ya hay un tipo con ese nombre.');
     expect(crud.guardando.value).toBe(false);
     expect(crud.mostrarForm.value).toBe(true); // no se cierra si falló
+  });
+
+  it('un error crudo en inglés no llega al formulario: sale el mensaje genérico en español', async () => {
+    const { crud } = montar({ crear: () => Promise.reject(new Error('duplicate key value violates unique constraint')) });
+    crud.abrirNueva();
+
+    await crud.guardar();
+
+    expect(crud.errorForm.value).toBe('Error al guardar');
   });
 
   it('mensajeErrorGuardar() traduce el error conocido y deja pasar el resto', async () => {

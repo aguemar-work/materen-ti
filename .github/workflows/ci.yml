@@ -31,27 +31,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Solo para correr la verificación a demanda. Ya NO despliega nada (Ciclo 22,
+  # S3): migraciones y edge functions se aplican con `node scripts/deploy.mjs`
+  # (invariante 12: exige árbol limpio y HEAD en origin/main).
   workflow_dispatch:
-    inputs:
-      migracion:
-        description: 'Ruta de UNA migracion a aplicar, ej. migrations/053_reporte_tickets_rpc.sql (vacio = no aplicar ninguna)'
-        required: false
-        default: ''
-      desplegar_functions:
-        description: 'Redesplegar las 5 edge functions (credenciales, tickets, encuestas, equipos-fotos, portal)'
-        type: boolean
-        default: false
-      funcion:
-        description: 'Funcion a redesplegar cuando desplegar_functions=true ("todas" = las 5)'
-        type: choice
-        options:
-          - todas
-          - credenciales
-          - tickets
-          - encuestas
-          - equipos-fotos
-          - portal
-        default: 'todas'
   schedule:
     # Todos los lunes 08:00 UTC: recordatorio forzado (job que SÍ falla) de
     # que los secrets de smoke test siguen sin cargarse — ver job
@@ -71,7 +54,7 @@ concurrency:
 
 jobs:
   lint-y-typecheck:
-    # ESLint (frontend/src + functions) y type-check de las 4 edge functions
+    # ESLint (frontend/src + functions) y type-check de las 5 edge functions
     # (Deno, ver functions/tsconfig.json). Cierra Q-04
     # (docs/HISTORIAL-AUDITORIAS.md): antes functions/*.ts no se compilaba ni
     # se linteaba, y un error de tipo llegaba directo a producción (mismo
@@ -133,6 +116,28 @@ jobs:
       - name: Vulnerabilidades conocidas en dependencias de producción
         run: npm audit --omit=dev --audit-level=high
 
+  # Migraciones y scripts de despliegue en local (Ciclo 22, T6): `test:scripts`
+  # (deploy.mjs, snapshot, transporte SQL) y `test:sql-local` (001…NNN, rollbacks
+  # y tests/db/triggers.test.sql sobre PGlite en memoria; no toca ninguna base ni
+  # necesita secrets). AGENTS.md lo declara obligatorio antes de aplicar una
+  # migración: aquí deja de depender de que alguien se acuerde.
+  scripts-y-migraciones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Instalar dependencias (raíz)
+        run: npm ci
+      - name: Pruebas de los scripts de despliegue
+        run: npm run test:scripts
+      - name: Migraciones, rollbacks y tests de BD en local (PGlite)
+        run: npm run test:sql-local
+
   test-integration:
     runs-on: ubuntu-latest
     defaults:
@@ -180,6 +185,8 @@ jobs:
 
   tests-db:
     runs-on: ubuntu-latest
+    # Sin tope, un CLI que cae a OAuth interactivo (C13-e) espera hasta 6 h.
+    timeout-minutes: 15
     env:
       INSFORGE_ACCESS_TOKEN: ${{ secrets.INSFORGE_ACCESS_TOKEN }}
       INSFORGE_PROJECT_ID: ${{ secrets.INSFORGE_PROJECT_ID }}
@@ -243,90 +250,10 @@ jobs:
           fi
           echo "Secrets cargados — este recordatorio ya no debería seguir corriendo en rojo; considerar quitar el schedule si test-integration/tests-db ya son required checks reales."
 
-  # Deploy manual de migraciones/edge functions a InsForge, solo bajo demanda
-  # (workflow_dispatch) — nunca en push/PR, porque INSFORGE_ACCESS_TOKEN puede
-  # escribir en producción. Reemplaza el flujo 100% manual de AGENTS.md (CLI
-  # local en Windows, con el límite de línea de comandos y los crashes de
-  # `db import` documentados ahí) por una ejecución controlada en Linux, una
-  # migración a la vez — sigue sin aplicar "todas las pendientes" en un solo
-  # click (decisión de la migración 035: no se usa `db migrations up`,
-  # aplicar dos veces una ya corrida puede fallar o duplicar datos, D-02/D-03).
-  # Desde la migración 069, cada aplicación SÍ queda registrada en
-  # schema_migrations — ver el paso "Registrar en schema_migrations" — así
-  # que al menos ya se puede CONSULTAR con certeza qué está aplicado, aunque
-  # aplicarlas siga siendo una migración por vez y a mano.
-  deploy-manual:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    env:
-      INSFORGE_ACCESS_TOKEN: ${{ secrets.INSFORGE_ACCESS_TOKEN }}
-      INSFORGE_PROJECT_ID: ${{ secrets.INSFORGE_PROJECT_ID }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - name: Verificar credenciales
-        run: |
-          if [ -z "$INSFORGE_ACCESS_TOKEN" ] || [ -z "$INSFORGE_PROJECT_ID" ]; then
-            echo "::error::Faltan INSFORGE_ACCESS_TOKEN/INSFORGE_PROJECT_ID en los secrets del repo — no se puede desplegar."
-            exit 1
-          fi
-      - name: Aplicar migración (db import)
-        if: inputs.migracion != ''
-        env:
-          MIGRACION: ${{ inputs.migracion }}
-        run: |
-          case "$MIGRACION" in migrations/[0-9]*.sql) ;; *) echo "::error::Ruta de migración no permitida: $MIGRACION"; exit 1 ;; esac
-          npx @insforge/cli db import "$MIGRACION"
-      - name: Recordatorio de verificación posterior
-        if: inputs.migracion != ''
-        run: |
-          echo "::notice::Migración enviada — VERIFICAR MANUALMENTE contra la tabla/función afectada antes de darla por buena. db import puede reportar error de cliente aunque el statement ya se haya ejecutado en el servidor (ver AGENTS.md)."
-      - name: Registrar en schema_migrations (migración 069)
-        if: inputs.migracion != ''
-        env:
-          MIGRACION: ${{ inputs.migracion }}
-          ACTOR: ${{ github.actor }}
-        run: |
-          archivo="$MIGRACION"
-          case "$archivo" in migrations/[0-9]*.sql) ;; *) echo "::error::Ruta de migración no permitida: $archivo"; exit 1 ;; esac
-          nombre="$(basename "$archivo")"
-          version="$(echo "$nombre" | grep -oE '^[0-9]{3,}' || true)"
-          if [ -z "$version" ]; then
-            echo "::warning::No se pudo extraer un número de versión de $nombre — no se registra en schema_migrations."
-            exit 0
-          fi
-          checksum="$(sha256sum "$archivo" | cut -d' ' -f1)"
-          npx @insforge/cli db query -- "insert into public.schema_migrations (version, nombre_archivo, checksum, aplicada_por) values ('$version', '$nombre', '$checksum', '$ACTOR') on conflict (version) do update set nombre_archivo = excluded.nombre_archivo, checksum = excluded.checksum, aplicada_por = excluded.aplicada_por, aplicada_en = now();" \
-            || echo "::warning::La migración se aplicó pero no se pudo registrar en schema_migrations (¿todavía no existe la tabla? ver migración 069, o el archivo requería db import por dollar-quoting — ver AGENTS.md)."
-      - name: functions/dist al día (se despliega el dist, no la fuente)
-        if: inputs.desplegar_functions
-        run: node scripts/build-functions.mjs --check
-      - name: Redesplegar edge functions
-        if: inputs.desplegar_functions
-        env:
-          FUNCION_SELECCIONADA: ${{ inputs.funcion }}
-        run: |
-          case "$FUNCION_SELECCIONADA" in
-            todas)
-              fns="credenciales tickets encuestas equipos-fotos portal"
-              ;;
-            credenciales|tickets|encuestas|equipos-fotos|portal)
-              fns="$FUNCION_SELECCIONADA"
-              ;;
-            *)
-              echo "::error::Valor de 'funcion' no permitido: '$FUNCION_SELECCIONADA'. Debe ser una de: todas, credenciales, tickets, encuestas, equipos-fotos, portal."
-              exit 1
-              ;;
-          esac
-          for fn in $fns; do
-            echo "== Desplegando $fn =="
-            npx @insforge/cli functions deploy "$fn" --file "functions/dist/$fn.ts"
-            sha="$(sha256sum "functions/dist/$fn.ts" | cut -d' ' -f1)"
-            npx @insforge/cli db query -- "insert into public.function_deploys (funcion, sha256, commit_sha, desplegado_por) values ('$fn', '$sha', '${{ github.sha }}', '${{ github.actor }}');" \
-              || echo "::warning::$fn se desplegó pero no se pudo registrar en function_deploys (¿todavía no existe la tabla? ver migración 070)."
-          done
+  # (El job `deploy-manual` se retiró en el Ciclo 22, hallazgo S3: aplicaba
+  # migraciones y desplegaba functions desde cualquier ref, sin árbol limpio ni
+  # `origin/main` ni aprobación, y salteaba scripts/deploy.mjs. Todo despliegue
+  # va por `node scripts/deploy.mjs migracion|function`.)
 
   # Drift de esquema (Plan Ciclo 21 §7.6, H1-9): compara el catálogo VIVO de
   # producción (policies, triggers, funciones, constraints, índices, columnas,

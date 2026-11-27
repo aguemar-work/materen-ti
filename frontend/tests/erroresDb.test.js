@@ -162,7 +162,7 @@ describe('crearStorePaginado: errores traducidos', () => {
 
   it('cargar() con error sin texto ni código usa el mensaje del store', async () => {
     const store = crearStore(vi.fn().mockRejectedValue({}));
-    await expect(store.cargar()).rejects.toBeDefined();
+    await expect(store.cargar()).rejects.toMatchObject({ message: 'Error al cargar equipos' });
     expect(store.error).toBe('Error al cargar equipos');
   });
 

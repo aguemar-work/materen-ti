@@ -15,12 +15,14 @@ cuándo y si la contraseña se rotó después.
 | Seguridad | Edge function `credenciales` (`functions/credenciales.ts`) — cifrado AES-256-GCM en servidor, auditoría y entregas de un solo uso |
 | Soporte | Edge function `tickets` (`functions/tickets.ts`) — mesa de ayuda interna, reemplaza el helpdesk externo (Bitrix24) |
 | Encuestas | Edge function `encuestas` (`functions/encuestas.ts`) — encuestas anónimas reutilizables (plantilla + rondas), distintas de la encuesta de satisfacción por ticket |
+| Fotos de equipos | Edge function `equipos-fotos` (`functions/equipos-fotos.ts`) — subir/borrar fotos con validación de magic bytes y tamaño |
+| Portal del empleado | Edge function `portal` (`functions/portal.ts`) — portal por enlace firmado, sin sesión (migración 109) |
 
 > `<PROJECT_NAME>`/`<INSFORGE_PROJECT_URL>` son placeholders a propósito — ver
-> ["Documentación sensible" en `AGENTS.md`](AGENTS.md#documentación-sensible--no-pegar-en-herramientas-externas-sin-revisar)
+> ["Documentación sensible" en `AGENTS.md`](AGENTS.md#documentación-sensible)
 > antes de compartir este README o pegarlo en una IA externa.
 
-Las 4 edge functions corren en **Deno Subhosting** (no Node) — de ahí
+Las 5 edge functions corren en **Deno Subhosting** (no Node) — de ahí
 `Deno.env.get(...)` y el especificador de import `npm:@insforge/sdk`.
 Type-check con `deno check` (`functions/tsconfig.json`, ver AGENTS.md
 §Verificación), no `tsc`: un tsconfig de Node no resuelve `npm:` ni conoce el
@@ -84,7 +86,10 @@ global `Deno`.
   en el Dashboard. La baja de empleado también libera sus asientos.
 
 - **Ticket**: reporte de soporte, público y sin sesión (el empleado **nunca**
-  entra al sistema). Se crea desde `/soporte/nuevo` pidiendo el **DNI** del
+  entra al sistema). **Desde el 2026-11-13 la creación está cerrada** (la mesa
+  de ayuda pasó a Kapo TI: la acción `crear` responde `creacion_cerrada` salvo
+  el secret `TICKETS_CREACION_ABIERTA = 'si'`); los tickets existentes se
+  siguen atendiendo y calificando. Se creaba desde `/soporte/nuevo` pidiendo el **DNI** del
   empleado: el backend intenta emparejar por DNI contra `empleados` (si no
   hay match, el ticket se crea igual con `vinculado = false` para revisión
   manual — el emparejamiento nunca bloquea el envío). Ya no existe la ruta de
@@ -154,9 +159,10 @@ global `Deno`.
   cliente sobre el histórico ya cargado — sin tocar la RPC. Botón
   **"Descargar PDF"** con KPIs + esas dos tablas + "Todas las respuestas"
   (40 más recientes) + una sección aparte de "Respuestas con baja
-  satisfacción" ordenada peor-primero (`reporteSatisfaccion.js`, mismas
-  primitivas de layout que el PDF del "Reporte" de Tickets, extraídas a
-  `core/pdfReporte.js`). **Workspace de 3 columnas** (`/tickets`, modo
+  satisfacción" ordenada peor-primero. *(Esa pantalla y su PDF se retiraron al
+  centralizar los reportes en `/reportes`, migración 117: `/tickets/satisfaccion`
+  redirige a `/reportes/satisfaccion` y `reporteSatisfaccion.js` y
+  `core/pdfReporte.js` ya no existen.)* **Workspace de 3 columnas** (`/tickets`, modo
   Triage — por defecto desde el Plan Maestro v2, Frente 2, 2026-09-04; el
   modo Tabla sigue disponible; la selección múltiple y la reasignación en
   lote se retiraron el 2026-10-21): Bandejas + lista angosta + `TicketDetallePanel.vue`, que a su vez
@@ -184,18 +190,23 @@ global `Deno`.
   vistazo y filtran la lista al hacer clic. La "Hoja de vida" (histórico de
   eventos + fotos + especificaciones técnicas + accesorios) se abre en un
   panel lateral (drawer), no en un modal centrado — mismo componente
-  `Modal.vue` compartido, con su prop `lateral`.
+  `AppDialog.vue` compartido (`components/ui/`, antes `Modal.vue`), con su prop `lateral`.
 
-- **Notificación**: aviso persistente para todo el staff sobre 4 eventos
-  concretos (`ticket_creado`, `cuenta_creada`, `empleado_alta`,
-  `empleado_baja`), cada uno con su propio trigger explícito — no es un
+- **Notificación**: aviso persistente para el staff sobre eventos
+  concretos: los 4 de la migración 045 (`ticket_creado`, `cuenta_creada`,
+  `empleado_alta`, `empleado_baja`) y los que se sumaron después, sobre todo de
+  tickets (asignación, cambio de estado, comentario nuevo, calificación baja y
+  escalamiento) y `empleado_suspendido`; la lista vigente es el CHECK
+  `notificaciones_tipo_check` (11 valores, uno de ellos retirado: `ticket_correo_fallido`).
+  Cada evento tiene su propio trigger explícito — no es un
   motor de reglas genérico (decisión deliberada, migración 045). Cada
   usuario de staff tiene su propio estado leído/no-leído
   (`notificaciones_lecturas`) sobre la misma notificación. Se muestra en la
   campana del layout (`NotificacionesCampana.vue`) vía el canal realtime
   `notificaciones:nuevas`. Distinto del aviso emergente de "ticket nuevo"
   (canal `tickets:nuevos`, migración 044), que es solo un toast efímero con
-  sonido, sin persistencia ni estado de lectura.
+  sonido, sin persistencia ni estado de lectura. **Ese canal `tickets:nuevos`
+  se retiró en la migración 052**: hoy el aviso sale de `notificaciones:nuevas`.
 - **Encuesta** (módulo `/encuestas`, JEFE crea/edita): plantilla reutilizable
   de preguntas (5 tipos: texto corto/largo, opción única, escala 1-5, sí/no)
   que se relanza como **ronda** (`encuesta_rondas`) cada vez que se quiere
@@ -256,10 +267,11 @@ global `Deno`.
 - En formularios de edición, el campo contraseña vacío significa "mantener la
   actual" — la contraseña vigente nunca se precarga.
 - La página `/entrega/:token` es pública (sin sesión) e incluye la política de
-  soporte: solo por ticket, con enlace a `/ticket/nuevo` (pide DNI como
+  soporte: solo por ticket, con enlace a `/soporte/nuevo` (pide DNI como
   cualquier otro ingreso; desde 2026-08-17 ya no propaga el token de entrega
   como query param — quedaba en el historial/URL del navegador reutilizando
-  un secreto ya consumido) — ya no enlaza al helpdesk externo de Bitrix24.
+  un secreto ya consumido; la ruta `/ticket/nuevo` quedó solo como redirección
+  a `/soporte/nuevo`) — ya no enlaza al helpdesk externo de Bitrix24.
 - Las tablas `tickets` y `ticket_satisfaccion` no tienen política de INSERT
   para clientes: solo la edge function `tickets` (cliente admin) escribe,
   igual que `entregas`. `ticket_eventos` es append-only por trigger.
@@ -299,19 +311,21 @@ global `Deno`.
 │       │   └── passwords.js   # todo lo que toca contraseñas → edge function
 │       ├── styles/
 │       │   ├── main.css        # @theme de Tailwind (único lugar con tokens)
-│       │   └── componentes.css # primitivas oficiales (.campo, .notif, .cred, .modal...)
+│       │   └── componentes.css # primitivas oficiales (.campo, .notif, .cred...)
 │       ├── components/
 │       │   ├── ui/             # wrappers de PrimeVue + componentes base (AppButton, AppTable, AppPortal...)
-│       │   └── shared/         # AppLayout, AppNav, Modal, ConfirmDialog, MenuAcciones, ...
+│       │   └── shared/         # AppLayout, AppNav, ConfirmDialog, MenuAcciones, ...
 │       ├── core/              # dominio-*.js, formatters, toast, utils, paginacionRender.js, tagRol.js
 │       ├── maqueta/           # datos inventados para `npm run dev:maqueta` (sin backend)
 │       ├── modules/           # una carpeta por módulo de UI
+│       │   ├── accesosSensibles/ # accesos sensibles con visibilidad por fila (JEFE con permiso)
 │       │   ├── actividad/     # auditoría (solo JEFE)
 │       │   ├── auth/          # login + reestablecer contraseña (código por email)
 │       │   ├── configuracion/ # /configuracion con pestañas: Empresas, Plataformas,
 │       │   │                  #   Tipos de equipo, Ubicaciones, Staff (JEFE)
 │       │   ├── correos/       # cuentas reutilizables/compartidas
 │       │   ├── cuentas/       # panel de accesos de un empleado + formularios
+│       │   ├── cambios/       # gestión de cambios (107)
 │       │   ├── dashboard/     # stats + pendientes accionables
 │       │   ├── empleados/     # lista, ficha (/empleados/:id), alta, baja
 │       │   ├── empresas/  plataformas/  staff/   # paneles embebidos en Configuración
@@ -320,7 +334,10 @@ global `Deno`.
 │       │   ├── entregas/      # página pública /entrega/:token
 │       │   ├── tickets/       # mesa de ayuda: público (nuevo/seguimiento/encuesta) + staff (bandeja/detalle)
 │       │   ├── kb/            # Base de Conocimiento
-│       │   ├── problemas/     # Gestión de Problemas (Fase 2)
+│       │   ├── problemas/     # Gestión de Problemas (Fase 2) y KEDB (106)
+│       │   ├── portal/        # portal del empleado por enlace (/mi/:token, 109)
+│       │   ├── reportes/      # /reportes: catálogo único de reportes (117)
+│       │   ├── solicitudes/   # solicitudes de servicio (108)
 │       │   ├── encuestas/     # encuestas anónimas reutilizables (plantilla + rondas)
 │       │   └── soporte/       # portal público de tickets
 │       ├── router/            # rutas + guards (meta.public para entregas y tickets)
@@ -330,20 +347,23 @@ global `Deno`.
 │   ├── tickets.ts          # edge function: catalogo / crear / seguimiento / buscarPorDni /
 │   │                       #   encuestaEstado / encuesta / version
 │   ├── encuestas.ts        # edge function: abrir / responder / version (rondas de encuesta pública)
-│   └── equipos-fotos.ts    # edge function: subirFoto / eliminarFoto / version (staff, valida magic bytes)
-├── migrations/             # 001..089 + 099, 100, 104 (090–098 reservadas al plan V2 de Tickets) — esquema completo, en orden, comentado
+│   ├── equipos-fotos.ts    # edge function: subirFoto / eliminarFoto / version (staff, valida magic bytes)
+│   ├── portal.ts           # edge function: abrir / confirmarEquipo / version (portal del empleado, sin sesión)
+│   ├── _shared/            # helpers comunes que el build inlina en cada function
+│   └── dist/               # lo que se despliega (generado con `npm run build:functions`; se comitea, no se edita)
+├── migrations/             # 001..089 + 099..122 (090–098 reservadas al plan V2 de Tickets; no hay 105) — esquema completo, en orden, comentado
 │   └── rollback/           # rollbacks fuera de la secuencia lineal (075)
 ├── docs/
 │   ├── SISTEMA-DISENO.md      # sistema de diseño vigente: tokens, componentes, recetas de página
-│   ├── NOTAS-DISENO-ANTERIOR.md # qué se rescató del sistema anterior (principios del JEFE, accesibilidad)
+│   ├── NOTAS-DISENO-ANTERIOR.md # (histórico) qué se rescató del sistema Carbon anterior (principios del JEFE, accesibilidad)
 │   ├── PANORAMA-SISTEMA.md    # arquitectura, modelo de datos y decisiones verificadas
 │   ├── HISTORIAL-AUDITORIAS.md # hallazgos de auditoría con estado y pendientes de despliegue
 │   ├── GOTCHAS-CLI.md         # gotchas del CLI de InsForge: leer antes de aplicar una migración
 │   ├── CHANGELOG.md           # historial de cambios de documentación, producto y diseño
-│   ├── archivo/               # historia retirada (apéndice de diseño v1)
-│   └── propuestas/            # cambios a AGENTS.md pendientes de aprobación
+│   ├── archivo/               # historia retirada (apéndice de diseño v1, AGENTS.md y frontend/AGENTS.md hasta v1)
+│   └── auditorias/            # revisiones por ciclo (ciclo-21, ciclo-22); el estado vigente vive en HISTORIAL-AUDITORIAS.md
 ├── AGENTS.md               # contexto para agentes de código
-└── insforge.toml           # config del backend (auth por código, password min 6)
+└── insforge.toml           # config del backend (auth por código, contraseña mínima de 12)
 ```
 
 ## Desarrollo
@@ -468,18 +488,21 @@ Desde 2026-08-18 (Ciclo 11), `tests/integration/` tiene dos archivos más:
 
 ## Backend: migraciones y función
 
-- **Migraciones**: archivos numerados en `migrations/`, aplicados manualmente.
-  En Linux/macOS:
-  `npx @insforge/cli db query --json -- "$(cat migrations/0XX_nombre.sql)"`.
-  En **Windows** (límite ~8 KB por línea de comandos), usar el script:
-  `node scripts/apply-migration.mjs migrations/0XX_nombre.sql`.
+- **Migraciones**: archivos numerados en `migrations/`. Se aplican **solo** con
+  `node scripts/deploy.mjs migracion migrations/0XX_nombre.sql` (`--dry-run`
+  primero: exige árbol limpio y HEAD en `origin/main`, aplica por `db import`
+  —nunca `db query` con cuerpos `$$`—, ejecuta el bloque `-- Verificación` y
+  registra checksum y commit en `schema_migrations`). `apply-migration.mjs` es
+  solo un alias en desuso que delega ahí. Leer `docs/GOTCHAS-CLI.md` antes.
   Para updates masivos usar un solo `UPDATE ... FROM (VALUES ...)` por lote.
-- **Edge function**: editar `functions/credenciales.ts` y desplegar con
-  `npx @insforge/cli functions deploy credenciales --file functions/credenciales.ts`.
-  Mismo patrón para las otras 2: `tickets`, `encuestas`
-  (`npx @insforge/cli functions deploy <nombre> --file functions/<nombre>.ts`).
-  Cada una tiene su propio `ORIGENES_PERMITIDOS` (helpers CORS/admin
-  duplicados a propósito entre las 3, no se comparte código).
+- **Edge functions** (5: `credenciales`, `tickets`, `encuestas`, `equipos-fotos`,
+  `portal`): se edita la fuente (`functions/<nombre>.ts` o `functions/_shared/`),
+  se corre `npm run build:functions` y se comitea `functions/dist/` (lo que de
+  verdad se despliega; nunca se edita a mano). Despliegue:
+  `node scripts/deploy.mjs function <nombre>` (despliega `dist/`, compara el
+  código desplegado y registra en `function_deploys`). El CORS
+  (`ORIGENES_PERMITIDOS`) es un solo archivo, `functions/_shared/cors.ts`, que
+  el build inlina en cada function.
 - **Gotcha del SDK**: `functions.invoke()` deriva por defecto un subdominio
   que no existe en este backend; por eso `getClient()` pasa
   `functionsUrl: baseUrl + '/functions'`. No quitar esa opción.
@@ -554,8 +577,8 @@ Desde 2026-08-18 (Ciclo 11), `tests/integration/` tiene dos archivos más:
 | 066 | Paso 1/2: `entregas` gana `token_hash` (sha256 del token, backfill de las filas existentes). El token en claro sigue en la columna `token` durante la transición — se retira en la 067 |
 | 067 | Paso 2/2 (aplicar solo ≥7 días después de la 066, ver advertencia en el propio archivo): retira la columna `token` en claro de `entregas` — desde acá el token de la URL pública ya no se persiste en texto plano en BD, solo su hash |
 | 068 | RLS real por módulo: `licencias`/`asignaciones_licencia`, `equipos`/`tipos_equipo`/`asignaciones_equipo`/`eventos_equipo` y `cuentas`/`asignaciones_cuenta` exigen `tiene_permiso_modulo('...')` además de `es_staff()` (JEFE exento siempre) — antes `staff_modulos_permisos` (056) solo controlaba sidebar/router, cualquier staff activo podía leer/escribir esas tablas vía SDK directo. `empleados` es un caso especial a propósito: el SELECT sigue abierto (Equipos/Licencias/Correos embeben el nombre del empleado), solo INSERT/UPDATE quedan gateados por el módulo. **Requiere `db import`, no `db query`/`apply-migration.mjs` — tiene un `create or replace function` con dollar-quoting** |
-| 069 | Tabla `schema_migrations`: tracking real de qué migración ya se aplicó (backfill de 001-068), llenada desde ahora por `scripts/apply-migration.mjs` y por el job `deploy-manual` de CI. No reemplaza `db migrations up` (sigue sin usarse, ver migración 035) |
-| 070 | Tabla `function_deploys`: qué versión (sha256 + commit) de cada edge function está realmente desplegada, llenada solo por el job `deploy-manual` de CI. Cierra el pendiente de H-12 (confirmar si el redeploy real ya ocurrió) |
+| 069 | Tabla `schema_migrations`: tracking real de qué migración ya se aplicó (backfill de 001-068), llenada desde ahora por `scripts/deploy.mjs` (y, hasta el Ciclo 22, por el job `deploy-manual` de CI, ya retirado). No reemplaza `db migrations up` (sigue sin usarse, ver migración 035) |
+| 070 | Tabla `function_deploys`: qué versión (sha256 + commit) de cada edge function está realmente desplegada, llenada por `scripts/deploy.mjs function` (antes, por el job `deploy-manual` de CI, retirado en el Ciclo 22). Cierra el pendiente de H-12 (confirmar si el redeploy real ya ocurrió) |
 | 071-083 | Existen como archivos en `migrations/` y ya están aplicadas en producción (incluye el hardening de RLS de "tablas satélite" en cuentas/tickets/problemas, migraciones 081-083), pero esta tabla todavía no las documenta fila por fila — pendiente de reconciliar junto con la divergencia de esta rama respecto a `main` (ver `docs/HISTORIAL-AUDITORIAS.md`) |
 | 084 | **Retiro completo del módulo "Pre-registro de personal"** (2026-08-29): dropea `personal_registros`/`personal_registro_intentos` (revierte 042/046/047/065). El módulo fue un experimento puntual — sus datos ya se habían exportado y usado (0 filas verificadas antes de aplicar) — que después sirvió de piloto para el módulo de Encuestas (043). Junto con esta migración se retiró también el código: edge function `personal-registro` (des-desplegada de InsForge), módulo frontend `modules/personal/`, store, dominios de API, rutas `/personal-registro`/`/personal-registros` e ítem de sidebar |
 | 085 | Disponibilidad derivada de equipos: columna `equipos.tiene_asignacion_activa` mantenida por triggers (`set_equipo_tiene_asignacion_activa`, `sync_equipo_tiene_asignacion_activa`); arregla el HTTP 414 del listado de Equipos |
@@ -565,11 +588,17 @@ Desde 2026-08-18 (Ciclo 11), `tests/integration/` tiene dos archivos más:
 | 089 | `tickets.resuelto_at` mantenida por trigger (antes se aproximaba con `updated_at`) |
 | 099 | **(Ciclo 21, aplicada)** Permisos: regla única en el servidor — `puede(user, permiso)` (solo `project_admin`), `puede_actual()` y `exigir_permiso()` (42501); cierra `empresas`, `kb_registrar_feedback`, UPDATE de `kb_articulos`, `ticket_token_existe` y el último JEFE de un acceso sensible; amplía `accesos_log_accion_check` con 5 acciones; sección separable (decisión pendiente del dueño) con gate de escritura en `categorias_ticket` y `ubicaciones` |
 | 100 | **(Ciclo 21, aplicada)** Integridad concurrente y trazabilidad: índice único `asignaciones_equipo_una_activa`; `FOR UPDATE` en los topes de licencia y exclusividad de cuentas; CHECK de `motivo_cierre`, `equipos_fotos_max` y `empleados_dni_formato` (`NOT VALID`); trigger `cuentas_password_cambio`; `realtime.publish()` tolerante; whitelist de transiciones de problemas; `commit_sha`/`entorno` en `schema_migrations`/`function_deploys` |
+| 101 | **(Ciclo 21, aplicada)** RPC transaccionales: `crear_cuenta_asignada`, `traspasar_cuenta`, `cerrar_asignacion_cuenta`, `asignar_equipo`, `devolver_equipo`, `mover_equipo`, `migrar_importacion_equipo(s)`, `crear_licencia_con_cuenta` y `verificar_equipo` (guard `exigir_permiso`; la lógica vive en funciones `*_nucleo` solo para `project_admin`); trigger `cuentas_log_evento` (CRUD de cuentas en `accesos_log`, nunca la contraseña); CHECK de `eventos_equipo` ampliado (`verificado`, `acta_adjuntada`, `recepcion_confirmada`); `revocar_cuenta_personal` delega en `cerrar_asignacion_cuenta`. Requiere 099 y 100 |
+| 102 | **(Ciclo 21, aplicada)** Ciclo de vida del empleado: `empleado_eventos` (inmutable, sin DNI ni valores de contacto), `transiciones_empleado_permitidas`, `contexto_transaccion`, RPC `suspender_empleado`, `reactivar_empleado`, `reingresar_empleado`, `dar_baja_empleado(uuid, motivo)` y `registrar_revision_accesos`; interruptor `empleados_ajustes.exigir_contexto_rpc` (nace en `false` hasta que el frontend use las RPC); backfill de eventos. Requiere 099 |
+| 103 | **(Ciclo 21, aplicada)** `config_parametros` (10 umbrales editables por el JEFE), vistas `v_licencias_cupo` y `v_categorias_recurrentes`, y la RPC `dashboard_resumen()` que reemplaza ≈25 consultas del Inicio (secciones por módulo y errores por sección). Requiere 099 |
 | 104 | **(Ciclo 21, aplicada)** `intentos_publicos (ambito, clave, created_at)`: rate-limit unificado de los endpoints públicos; reemplazará a las tres tablas `*_intentos` (aún no se borran) |
+| 106 | **(Ciclo 21, aplicada)** KEDB: `problemas.workaround/error_conocido/kb_articulo_id`, `kb_articulos.tipo/problema_id`, `ticket_kb_usos`, `v_kpi_kb`; `check_problema_cierre` ampliado; RPC `publicar_workaround_problema`, `crear_kb_desde_ticket`, `registrar_uso_kb_ticket`. Requiere 099 y 101 |
+| 107 | **(Ciclo 21, aplicada por el dueño el 2026-10-02)** Servicios y cambios: `servicios` (≤15) con `servicio_id` opcional en categorías, plataformas, licencias y tipos de equipo; `cambios` (`CHG-####`), `cambio_eventos`, `cambio_tickets`; RPC `crear_cambio`, `transicionar_cambio`, `aprobar_cambio`, `rechazar_cambio`; `cambio_id` en `schema_migrations`/`function_deploys`. Requiere 099 y 101 |
+| 108 | **(Ciclo 21, aplicada)** Solicitudes de servicio: `solicitud_tipos`, `solicitud_plantilla_pasos`, `solicitudes` (`SOL-####`), `solicitud_pasos`; RPC `crear_solicitud`, `completar_paso_solicitud`, `omitir_paso_solicitud`, `cancelar_solicitud`, `convertir_ticket_en_solicitud`; autocompletado por triggers; `dar_baja_empleado` crea la solicitud de baja; `dashboard_resumen` con `solicitudes_abiertas`. Requiere 099, 101, 102 y 103 |
+| 109 | **(Ciclo 21, aplicada)** Portal del empleado por enlace firmado: `empleado_enlaces` (solo `sha256`), `asignaciones_equipo.confirmado_por_empleado_at`; RPC `portal_emitir_enlace`, `portal_revocar_enlace`, `portal_abrir`, `portal_confirmar_equipo`; extiende la purga de la 112. **Se aplica después de la 112.** Requiere 099, 101, 102 y 112 |
 | 110 | **(Ciclo 21, aplicada)** Actas firmadas en físico: tabla `actas` (solo PDF, bucket privado `actas-firmadas`, paso manual de creación), `registrar_acta`, evento `acta_adjuntada`, vista `v_actas_pendientes`; acciones `subirActa` y `urlActa` de la function `equipos-fotos`. Requiere 099, 101 y 103 |
 | 111 | **(Ciclo 21, aplicada)** Adjuntos privados de tickets: `crear_ticket_publico` (ticket + evento + rate-limit en una transacción) y `adjuntar_captura_ticket`; key `tickets/<id>/captura.<ext>` y URL firmada; el bucket `tickets-adjuntos` se vuelve privado a mano en el panel al final. Requiere 099 y 104 |
 | 112 | **(Ciclo 21, aplicada)** Retención y anonimización: `config_retencion`, `purgar_datos_temporales()`, `anonimizar_empleado`, `v_empleados_anonimizables`, `entorno`/`es_branch()`. Requiere 099, 102, 103 y 104 |
-| 109 | **(Ciclo 21, aplicada)** Portal del empleado por enlace firmado: `empleado_enlaces` (solo `sha256`), `asignaciones_equipo.confirmado_por_empleado_at`; RPC `portal_emitir_enlace`, `portal_revocar_enlace`, `portal_abrir`, `portal_confirmar_equipo`; extiende la purga de la 112. **Se aplica después de la 112.** Requiere 099, 101, 102 y 112 |
 | 113 | **(Ciclo 21, aplicada)** Corrige la 107: se puede borrar de `auth.users` a quien registró o aprobó un cambio (`check_transicion_cambio` y `cambios_aprobacion_coherente`). Requiere 107 |
 | 114 | **(aplicada)** `aviso` en `categorias_ticket` y `subcategorias_ticket` (≤ 600, sin HTML, blanco → NULL); se muestra al solicitante y al técnico. Sin dependencias nuevas |
 | 115 | **(aplicada)** Reportes: `v_ticket_hechos`, `v_kpi_volumen/tiempos/reaperturas/csat`, `v_backlog_tramos`, RPC `reporte_tickets(date,date,uuid)`; `reporte_satisfaccion_consolidado` reescrita; se eliminan `reporte_tickets(timestamptz,timestamptz)` y `reporte_tickets_resumen`; parámetros `csat_muestra_minima`, `dias_corte_reapertura`. Requiere 089, 099 y 103 |
@@ -579,29 +608,26 @@ Desde 2026-08-18 (Ciclo 11), `tests/integration/` tiene dos archivos más:
 | 119 | **(aplicada el 2026-10-22)** El técnico reclasifica: `reclasificar_ticket` pasa de `rol:jefe` a `modulo:tickets` (misma firma); un ticket `cerrado`/`rechazado` sigue siendo solo del JEFE (P0001). `v_tickets_por_reclasificar` sigue solo JEFE (cambia su comentario). Requiere 116 |
 | 120 | **(aplicada el 2026-10-22)** Cierre según el procedimiento de TI: `tickets.nota_resolucion`, `cerrado_at`, `cerrado_por` (`usuario` / `sistema` / `sin_solicitante` / `legado`, backfill de 390), `motivo_reapertura`; `ticket_satisfaccion` con `resolucion_numero`, `anulada_at` y revisión (`revisado_*`, `revision_desenlace`, `revision_nota`); RPC `resolver_ticket`, `reabrir_ticket`, `revisar_calificacion_baja` (+ `*_de` de `project_admin`), `cerrar_resueltos_vencidos()` (solo `project_admin`, la llama la acción `mantenimiento` de `credenciales`), parámetro `horas_autocierre_resuelto` (24); whitelist de transiciones con `quien`. Requiere 119 y 116 |
 | 121 | **(aplicada el 2026-10-22)** Escalamiento de tickets por niveles (N1 Soporte, N2 Especializado, N3 Especialista interno o externo): tablas `ticket_escalamientos` (un tramo por nivel: quién lo tiene, motivo, especialista y referencia en N3, fecha estimada; un solo tramo abierto) y `ticket_escalamiento_avances`, solo por RPC `escalar_ticket` / `devolver_nivel_ticket` / `registrar_avance_escalamiento` (`modulo:tickets`). N2 reasigna; N3 conserva al responsable y avisa al JEFE (`ticket_escalado`). En atención el nivel ya no cambia por UPDATE directo (P0001); `reasignado` guarda De "A" a "B"; `subcategorias_ticket.nivel_sugerido` (siembra N2 en Redes, Seguridad y Videovigilancia); `dashboard_resumen_de` suma `escalados` y `escalados_vencidos`; la function `tickets` (`seguimiento`) envía `nivel` y `fechaEstimada`. Se aplica después de la 120 (cierre de tickets): recompone sus CHECK de eventos y notificaciones y parte de su `dashboard_resumen_de`. Requiere 120 y 116 |
-| 108 | **(Ciclo 21, aplicada)** Solicitudes de servicio: `solicitud_tipos`, `solicitud_plantilla_pasos`, `solicitudes` (`SOL-####`), `solicitud_pasos`; RPC `crear_solicitud`, `completar_paso_solicitud`, `omitir_paso_solicitud`, `cancelar_solicitud`, `convertir_ticket_en_solicitud`; autocompletado por triggers; `dar_baja_empleado` crea la solicitud de baja; `dashboard_resumen` con `solicitudes_abiertas`. Requiere 099, 101, 102 y 103 |
-| 107 | **(Ciclo 21, aplicada por el dueño el 2026-10-02)** Servicios y cambios: `servicios` (≤15) con `servicio_id` opcional en categorías, plataformas, licencias y tipos de equipo; `cambios` (`CHG-####`), `cambio_eventos`, `cambio_tickets`; RPC `crear_cambio`, `transicionar_cambio`, `aprobar_cambio`, `rechazar_cambio`; `cambio_id` en `schema_migrations`/`function_deploys`. Requiere 099 y 101 |
-| 106 | **(Ciclo 21, aplicada)** KEDB: `problemas.workaround/error_conocido/kb_articulo_id`, `kb_articulos.tipo/problema_id`, `ticket_kb_usos`, `v_kpi_kb`; `check_problema_cierre` ampliado; RPC `publicar_workaround_problema`, `crear_kb_desde_ticket`, `registrar_uso_kb_ticket`. Requiere 099 y 101 |
-| 101 | **(Ciclo 21, aplicada)** RPC transaccionales: `crear_cuenta_asignada`, `traspasar_cuenta`, `cerrar_asignacion_cuenta`, `asignar_equipo`, `devolver_equipo`, `mover_equipo`, `migrar_importacion_equipo(s)`, `crear_licencia_con_cuenta` y `verificar_equipo` (guard `exigir_permiso`; la lógica vive en funciones `*_nucleo` solo para `project_admin`); trigger `cuentas_log_evento` (CRUD de cuentas en `accesos_log`, nunca la contraseña); CHECK de `eventos_equipo` ampliado (`verificado`, `acta_adjuntada`, `recepcion_confirmada`); `revocar_cuenta_personal` delega en `cerrar_asignacion_cuenta`. Requiere 099 y 100 |
-| 102 | **(Ciclo 21, aplicada)** Ciclo de vida del empleado: `empleado_eventos` (inmutable, sin DNI ni valores de contacto), `transiciones_empleado_permitidas`, `contexto_transaccion`, RPC `suspender_empleado`, `reactivar_empleado`, `reingresar_empleado`, `dar_baja_empleado(uuid, motivo)` y `registrar_revision_accesos`; interruptor `empleados_ajustes.exigir_contexto_rpc` (nace en `false` hasta que el frontend use las RPC); backfill de eventos. Requiere 099 |
-| 103 | **(Ciclo 21, aplicada)** `config_parametros` (10 umbrales editables por el JEFE), vistas `v_licencias_cupo` y `v_categorias_recurrentes`, y la RPC `dashboard_resumen()` que reemplaza ≈25 consultas del Inicio (secciones por módulo y errores por sección). Requiere 099 |
+| 122 | **(aplicada el 2026-10-22)** El portal del empleado no lista los tickets rechazados como activos (hallazgo PROC-CIERRE-09): `portal_abrir` (109) excluye también `rechazado` de «Mis tickets» (activos = abierto, en_progreso, reabierto); misma firma y permisos (solo `project_admin`). Requiere 109 y 120; en el arnés `test:sql-local` va después de la 109 |
+| 123 | **(sin aplicar — Ciclo 22)** Endurecimiento: CHECK `cuentas_url_http` (URL de acceso solo `http(s)`, `NOT VALID` hasta corregir las filas heredadas), política de INSERT de `kb_articulos` que exige `borrador`/`en_revision` a un no-JEFE, y el trigger de la 061 deja pasar la sesión sin usuario (comando de emergencia de la 018). Rollback en `migrations/rollback/123_rollback.sql` |
 
 ## Checklist de deploy
 
-1. Aplicar migraciones pendientes (`node scripts/deploy.mjs migracion migrations/0XX_….sql --dry-run` primero; exige árbol limpio y HEAD en `origin/main`; `apply-migration.mjs` quedó como alias en desuso; para migraciones con `create function`/`do $$...$$` como la 037/038, usar `npx @insforge/cli db import migrations/0XX_….sql` — ver gotcha en `AGENTS.md`). Alternativa sin los gotchas de Windows: disparar manualmente el job `deploy-manual` de `.github/workflows/ci.yml` (`workflow_dispatch`, un archivo de migración a la vez — nunca aplica "todas las pendientes", el proyecto no trackea cuáles ya corrieron).
-2. Redesplegar edge functions si cambiaron: `credenciales`, `tickets`,
-   `encuestas`, `equipos-fotos` (o marcar `desplegar_functions` al disparar el mismo job `deploy-manual`).
-   **Pendiente de este redeploy (H-12, 2026-08-16)**: el import de las 4 pasó
-   de `npm:@insforge/sdk` (sin versión, resolvía a la última en cada deploy)
-   a `npm:@insforge/sdk@1.5.2` (fijo, igual que `frontend/package.json`).
-   Hasta que se redespliegue cada función, sigue corriendo en producción con
-   la versión que quedó resuelta en su último deploy real (no con la que dice
-   el código fuente) — probablemente distinta entre las 4, según cuándo se
-   desplegó cada una por última vez.
+1. Aplicar las migraciones pendientes **una a una**, con
+   `node scripts/deploy.mjs migracion migrations/0XX_….sql --dry-run` primero y luego sin
+   `--dry-run` (exige árbol limpio y HEAD en `origin/main`: commit antes que producción,
+   invariante 12 de `AGENTS.md`). Verificar con un `select` después. `apply-migration.mjs`
+   quedó como alias en desuso; no usar `db query` con cuerpos `$$` (gotchas en
+   `docs/GOTCHAS-CLI.md`). El job `deploy-manual` de `.github/workflows/ci.yml` se retiró en el
+   Ciclo 22 (S3): el único camino de despliegue es `deploy.mjs`.
+2. Redesplegar las edge functions que cambiaron (`credenciales`, `tickets`, `encuestas`,
+   `equipos-fotos`, `portal`): `npm run build:functions`, commitear `functions/dist/` y
+   `node scripts/deploy.mjs function <nombre>`. Todas importan `npm:@insforge/sdk@1.5.2`
+   (fijo, igual que `frontend/package.json`; hallazgo H-12).
 3. Push de `insforge.toml` si cambió auth/storage.
 4. Build frontend: `cd frontend && npm run build`.
 5. Deploy Vercel (o push a la rama conectada).
-6. Verificar CORS: `ORIGENES_PERMITIDOS` en las 4 edge functions incluye el dominio de producción.
+6. Verificar CORS: `ORIGENES_PERMITIDOS` (`functions/_shared/cors.ts`) incluye el dominio de producción.
 7. Smoke test: login → dashboard → revelar contraseña → entrega pública → ticket público.
 
 ## Producción
@@ -612,10 +638,11 @@ Desde 2026-08-18 (Ciclo 11), `tests/integration/` tiene dos archivos más:
   El mismo archivo define los headers de seguridad (CSP/HSTS/anti-framing,
   S-04) — si se agrega un origen externo nuevo (fuente, CDN, API), hay que
   sumarlo a la CSP ahí o el navegador lo bloquea en silencio.
-- CORS de las 4 edge functions (`credenciales`, `tickets`, `encuestas`,
-  `equipos-fotos`): allowlist con el dominio de producción + localhost
-  (dev), una por función. Si cambia el dominio, actualizar
-  `ORIGENES_PERMITIDOS` en los 4 archivos y redesplegar.
+- CORS de las 5 edge functions (`credenciales`, `tickets`, `encuestas`,
+  `equipos-fotos`, `portal`): allowlist con el dominio de producción + localhost
+  (dev), definida una sola vez en `functions/_shared/cors.ts`. Si cambia el
+  dominio, actualizar `ORIGENES_PERMITIDOS` ahí, regenerar `functions/dist/` y
+  redesplegar las 5.
 - **El sistema no envía avisos ni notificaciones por correo** (retirado en la
   migración 055, agosto 2026): ni confirmación de ticket al crear, ni aviso
   de la encuesta de satisfacción al cerrar. Antes existía como envío

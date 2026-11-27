@@ -2,7 +2,10 @@
 import { ref, onMounted } from 'vue';
 import { insforgeApi } from '../../api/insforge.js';
 import { MODULOS_CONFIGURABLES } from '../../constants/modulos.js';
+import { traducirErrorDb } from '../../api/erroresDb.js';
+import { useFormularioModal } from '../../composables/useFormularioModal.js';
 import AppDialog from '../../components/ui/AppDialog.vue';
+import ConfirmDialog from '../../components/shared/ConfirmDialog.vue';
 import AppButton from '../../components/ui/AppButton.vue';
 import { infoNotificacion } from '../../core/notificacionInfo.js';
 
@@ -14,17 +17,22 @@ const props = defineProps({
 
 const emit = defineEmits(['cerrar']);
 
-const modal = ref(null);
 const cargando = ref(true);
 const guardando = ref(false);
 const error = ref('');
 const seleccionados = ref([]);
 
+// Escape, la X, el clic fuera y Cancelar piden confirmación si hay módulos
+// cambiados sin guardar (el snapshot se toma al terminar de cargarlos).
+const { modal, tomarSnapshot, confirmarDescarte, dialogoDescarte, confirmarCierre, cancelar, descartarCambios } =
+  useFormularioModal(() => seleccionados.value);
+
 onMounted(async () => {
   try {
     seleccionados.value = await insforgeApi.modulosDeStaff(props.miembro.user_id);
+    tomarSnapshot();
   } catch (e) {
-    error.value = e?.message || 'Error al cargar los módulos';
+    error.value = traducirErrorDb(e, { porDefecto: 'Error al cargar los módulos' }).mensaje;
   } finally {
     cargando.value = false;
   }
@@ -43,7 +51,7 @@ async function guardar() {
     await insforgeApi.guardarModulos(props.miembro.user_id, seleccionados.value);
     modal.value?.cerrar();
   } catch (e) {
-    error.value = e?.message || 'Error al guardar los módulos';
+    error.value = traducirErrorDb(e, { porDefecto: 'Error al guardar los módulos' }).mensaje;
   } finally {
     guardando.value = false;
   }
@@ -51,7 +59,7 @@ async function guardar() {
 </script>
 
 <template>
-  <AppDialog ref="modal" :titulo="`Módulos visibles para ${miembro.nombre}`" size="sm" @cerrado="emit('cerrar')">
+  <AppDialog ref="modal" :titulo="`Módulos visibles para ${miembro.nombre}`" size="sm" :confirmar-cierre="confirmarCierre" @cerrado="emit('cerrar')">
     <form id="staff-modulos-form" class="space-y-4" @submit.prevent="guardar">
       <p v-if="cargando" class="py-6 text-center text-sm text-gray-500" role="status">Cargando módulos...</p>
       <fieldset v-else>
@@ -89,8 +97,20 @@ async function guardar() {
     </form>
 
     <template #acciones>
-      <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="modal?.cerrar()" />
+      <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="cancelar" />
       <AppButton type="submit" form="staff-modulos-form" :label="guardando ? 'Guardando...' : 'Guardar'" :loading="guardando" :disabled="cargando" />
     </template>
   </AppDialog>
+
+  <ConfirmDialog
+    v-if="confirmarDescarte"
+    ref="dialogoDescarte"
+    destructivo
+    titulo="Cambios sin guardar"
+    mensaje="Hay cambios sin guardar. ¿Desea continuar?"
+    confirmar-label="Descartar y salir"
+    cancelar-label="Seguir editando"
+    @cerrado="confirmarDescarte = false"
+    @confirm="descartarCambios"
+  />
 </template>

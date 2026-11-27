@@ -1,5 +1,9 @@
 # Análisis de reportes — qué mide hoy el sistema y qué debería medir
 
+> **Instantánea al 2026-10-05** (aviso añadido en el Ciclo 22, 2026-11-27). Describe el estado de esa
+> fecha, no el vigente: el estado de cada hallazgo y de cada pendiente está en
+> `docs/HISTORIAL-AUDITORIAS.md` (sección «Ciclo 21» y posteriores) y en `docs/CHANGELOG.md`.
+
 **Fecha:** 2026-10-03. **Rama analizada:** `mejora/h1-estabilizar` (worktree `sistema-ti-mejora`), solo lectura. **Producción:** consultada únicamente con SELECT de catálogo y conteos agregados (sin filas con nombres, DNI ni contactos). **Encargo:** análisis previo al rediseño de reportes para que la implementación no tenga redundancias, información falsa ni información incompleta.
 
 Convenciones: **[V]** = verificado leyendo el código/SQL citado o con la consulta indicada; **[I]** = inferido (razonable, sin prueba directa). Las rutas son relativas a la raíz del repo; `migrations/NNN` es el archivo de esa migración.

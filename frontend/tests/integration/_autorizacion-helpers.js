@@ -90,10 +90,24 @@ export function mensajeAccion(funcion, action, error) {
 
 // ── Helpers async (usan el backend real) ──────────────────────────────
 
-export async function esperarSinAcceso(tabla) {
+// ¿La lectura fue rechazada? Por defecto SOLO cuenta un rechazo específico
+// (42501 o P0001 con el guard): una lectura vacía puede ser una tabla vacía o
+// un filtro roto, y no prueba nada sobre autorización (Ciclo 22, T3).
+//
+// `filasVaciasValen: true` es la excepción explícita y local para una sesión
+// AUTENTICADA con GRANT sobre la tabla, donde RLS no lanza error: filtra y
+// devuelve 0 filas (ej. un asistente sin el módulo). Sigue exigiendo que NO
+// haya error: un error que no es de autorización (tabla inexistente, columna
+// retirada) nunca cuenta como rechazo.
+export function esLecturaSinAcceso({ data, error }, { filasVaciasValen = false } = {}) {
+  if (esRechazoDeAutorizacionSql(error)) return true;
+  if (!filasVaciasValen || error) return false;
+  return Array.isArray(data) && data.length === 0;
+}
+
+export async function esperarSinAcceso(tabla, opciones) {
   const { data, error } = await getClient().database.from(tabla).select('*').limit(5);
-  const rechazado = esRechazoDeAutorizacionSql(error) || (!error && Array.isArray(data) && data.length === 0);
-  expect(rechazado, mensajeAcceso(tabla, { data, error })).toBe(true);
+  expect(esLecturaSinAcceso({ data, error }, opciones), mensajeAcceso(tabla, { data, error })).toBe(true);
 }
 
 export async function esperarInsertRechazado(tabla, fila) {

@@ -22,9 +22,9 @@ const idNuevo = (prefijo) => `maq-${prefijo}-${Date.now().toString(36)}-${(secue
 const ahora = () => new Date().toISOString();
 const HORA_MS = 3600000;
 
-// Quién actúa: el JEFE ficticio, o Diego Huamán (ASISTENTE) con ?maqueta=asistente.
+// Quién actúa: el JEFE ficticio, o Asistente Demo (ASISTENTE) con ?maqueta=asistente.
 // datos.js lo fija al importar (este archivo no puede importar datos.js).
-let actor = { id: 'u-jefe', esJefe: true, email: 'jefe@materen.pe' };
+let actor = { id: 'u-jefe', esJefe: true, email: 'jefe@demo.test' };
 export function definirActorCambios(nuevo) {
   actor = { ...actor, ...nuevo };
 }

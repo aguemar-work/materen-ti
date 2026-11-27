@@ -1,5 +1,9 @@
 # Ciclo 21 — Fase 0: Reconocimiento
 
+> **Instantánea al 2026-10-05** (aviso añadido en el Ciclo 22, 2026-11-27). Describe el estado de esa
+> fecha, no el vigente: el estado de cada hallazgo y de cada pendiente está en
+> `docs/HISTORIAL-AUDITORIAS.md` (sección «Ciclo 21» y posteriores) y en `docs/CHANGELOG.md`.
+
 **Fecha:** 2026-10-01. **Auditor:** equipo auditor senior (ITSM/ITIL 4, arquitectura, seguridad, negocio/UX) ejecutado con Claude Code. **Modo:** solo lectura (repo, worktrees, base de producción con `SELECT`/catálogo). **Rama del checkout principal:** `rediseno/sistema-visual` (7e413c3).
 
 Anexos de esta fase (en `anexos/`): A edge functions · B ramas/migraciones/drift · C índice de hallazgos de los Ciclos 1–20 · D esquema reconstruido vs base real · E frontend.

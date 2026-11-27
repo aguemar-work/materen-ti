@@ -16,7 +16,7 @@
 //   /dashboard?maqueta=errortotal       la RPC falla ENTERA en la primera
 //                                       llamada; "Reintentar" la corrige.
 //   /dashboard?maqueta=sinrpc           la RPC falla siempre (backend sin la 103).
-//   /dashboard?maqueta=asistente        sesión de ASISTENTE (Diego Huamán):
+//   /dashboard?maqueta=asistente        sesión de ASISTENTE (Asistente Demo):
 //                                       sin módulos licencias ni problemas,
 //                                       esas secciones llegan `null`.
 // Cambiar de escenario = recargar la página con otro valor (la URL del SPA

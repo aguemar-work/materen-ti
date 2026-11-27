@@ -5,7 +5,7 @@
 // SQLSTATE y el mismo texto que el servidor para poder probar sus errores.
 import { describe, it, expect } from 'vitest';
 import { accionesExpediente } from '../src/core/dominio-empleados.js';
-import { enmascararDni } from '../src/core/formatters.js';
+import { enmascararDni } from '../src/core/dni.js';
 import { iconoNotificacion } from '../src/core/notificacionIconos.js';
 import { TABLAS } from '../src/maqueta/datos.js';
 import { RPC_EMPLEADOS as RPC } from '../src/maqueta/rpc-empleados.js';

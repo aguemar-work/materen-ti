@@ -5,6 +5,7 @@
 import { ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { abrirEntrega } from '../../api/passwords.js';
+import { esUrlSegura } from '../../core/url-segura.js';
 import AppPortal from '../../components/ui/AppPortal.vue';
 import AppButton from '../../components/ui/AppButton.vue';
 
@@ -126,11 +127,14 @@ const mensajeCopiado = computed(() => {
               <dt class="text-xs font-medium text-gray-500">URL</dt>
               <dd class="mt-1">
                 <a
+                  v-if="esUrlSegura(c.url)"
                   class="break-all text-sm text-primary-600 underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                   :href="c.url"
                   target="_blank"
                   rel="noopener noreferrer"
                 >{{ c.url }}<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
+                <!-- Ciclo 22 (S2): una URL que no es http(s) se muestra como texto, nunca como enlace. -->
+                <span v-else class="break-all text-sm text-gray-700">{{ c.url }}</span>
               </dd>
             </div>
           </dl>

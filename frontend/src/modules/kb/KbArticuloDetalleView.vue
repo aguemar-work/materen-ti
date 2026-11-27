@@ -86,10 +86,16 @@ function abrirEdicion() {
 }
 
 async function guardarEdicion() {
+  // `required` deja pasar un título hecho solo de espacios: se valida recortado.
+  const titulo = formEdicion.value.titulo.trim();
+  if (!titulo) {
+    showToast('Escriba el título del artículo.', 'error');
+    return;
+  }
   guardandoEdicion.value = true;
   try {
     articulo.value = await insforgeApi.actualizarKbArticulo(articulo.value.id, {
-      titulo: formEdicion.value.titulo,
+      titulo,
       categoria_id: formEdicion.value.categoria_id || null,
       sintoma: formEdicion.value.sintoma,
       solucion: formEdicion.value.solucion,

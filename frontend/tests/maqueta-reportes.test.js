@@ -138,8 +138,8 @@ describe('rpc-reportes: definiciones del SQL en la maqueta', () => {
     expect(mes.volumen.backlog.referencia).toBe('cierre');
     expect(reporte(db, '2026-08-08', '2026-08-14').comparacion.periodo).toEqual({ desde: '2026-08-01', hasta: '2026-08-07' });
     expect(reporte(db, '2026-08-01', '2026-08-31', { tecnico: JEFE }).comparacion).toBeNull();
-    expect(rechazo(() => reporte(db, '2026-08-31', '2026-08-01')).code).toBe('P0001');
-    expect(rechazo(() => reporte(db, '2025-01-01', '2026-08-01')).code).toBe('P0001');
+    expect(rechazo(() => reporte(db, '2026-08-31', '2026-08-01'))).toMatchObject({ code: 'P0001', message: expect.stringContaining('El período no es válido') });
+    expect(rechazo(() => reporte(db, '2025-01-01', '2026-08-01'))).toMatchObject({ code: 'P0001', message: expect.stringContaining('366 días') });
   });
 
   it('backlog al cierre reconstruido por eventos', () => {

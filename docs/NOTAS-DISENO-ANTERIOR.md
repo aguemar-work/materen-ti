@@ -1,5 +1,12 @@
 # Notas del sistema de diseño anterior (Carbon v11) — antes del reinicio
 
+> **Estado (Ciclo 22, 2026-11-27): documento histórico.** Describe el sistema de diseño
+> anterior (Carbon v11, retirado el 2026-09-05) y lo que se rescató antes del reinicio. El
+> sistema vigente es PrimeVue v4 Unstyled + Tailwind v4: ver `docs/SISTEMA-DISENO.md`. Los
+> documentos que este archivo cita como borrados (`docs/GOBERNANZA-DISENO.md`,
+> `docs/PLAN-MAESTRO-MATEREN.md`, `docs/GUIA-UX-UI.md`) ya no existen en el árbol. Se conserva
+> solo por los principios y la accesibilidad que rescata; ante conflicto, gana `docs/SISTEMA-DISENO.md`.
+
 > **Qué es este documento.** El 2026-09-05 se decidió eliminar por completo
 > el sistema de estilos vigente (IBM Carbon Design System v11, adoptado el
 > 2026-09-02) para partir de una base visual en cero. Antes de borrar el CSS

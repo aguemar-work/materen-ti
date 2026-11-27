@@ -6,7 +6,7 @@ import { sanitizarTermino } from '../sanitizar.js';
 import { ordenValido } from '../ordenPermitido.js';
 import { cifrarPassword } from '../passwords.js';
 import { toLower, trimText, fechaLocalISO } from '../../core/formatters.js';
-import { mensajeSiUsuarioDuplicado } from '../erroresDb.js';
+import { anotarErrorDb } from '../erroresDb.js';
 import { mapAsignacion } from './cuentas.js';
 
 const SELECT_CORREO = 'id, plataforma_id, usuario, url, notas, tipo_cuenta, last_password_change, requiere_rotacion, plataformas(nombre, icono), asignaciones_cuenta(fecha_fin, empleado_id, empleados(nombres, apellidos))';
@@ -122,7 +122,7 @@ export const correosApi = {
       }])
       .select('id, plataforma_id, usuario, url, notas, tipo_cuenta, last_password_change, requiere_rotacion, plataformas(nombre, icono)')
       .single();
-    if (error) throw new Error(mensajeSiUsuarioDuplicado(error) || error.message);
+    if (error) throw anotarErrorDb(error, { entidad: 'correo' });
     return mapCorreo(data);
   },
 
@@ -147,7 +147,7 @@ export const correosApi = {
       .eq('id', id)
       .select('id, plataforma_id, usuario, url, notas, tipo_cuenta, last_password_change, requiere_rotacion, plataformas(nombre, icono)')
       .single();
-    if (error) throw new Error(mensajeSiUsuarioDuplicado(error) || error.message);
+    if (error) throw anotarErrorDb(error, { entidad: 'correo' });
     return mapCorreo(data);
   },
 

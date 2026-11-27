@@ -21,6 +21,7 @@ import { useCuentasStore } from '../../stores/cuentas.js';
 import { insforgeApi } from '../../api/insforge.js';
 import { traducirErrorDb } from '../../api/erroresDb.js';
 import { showToast } from '../../core/toast.js';
+import { esUrlSegura } from '../../core/url-segura.js';
 import { useRevelados } from '../cuentas/useRevelados.js';
 import CuentaForm from '../cuentas/CuentaForm.vue';
 import TraspasarCuentaDialog from '../cuentas/TraspasarCuentaDialog.vue';
@@ -174,7 +175,7 @@ function accionesCuenta(cuenta) {
     {
       icono: 'ti-external-link',
       label: 'Abrir la plataforma',
-      visible: !!cuenta.url,
+      visible: esUrlSegura(cuenta.url),
       onClick: () => window.open(cuenta.url, '_blank', 'noopener'),
     },
     { separador: true },

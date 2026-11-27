@@ -17,8 +17,10 @@
 import { computed, ref, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { showToast } from '../core/toast.js';
+import { traducirErrorDb } from '../api/erroresDb.js';
 import { usePaginacion } from './usePaginacion.js';
 import { useOrdenTabla } from './useOrdenTabla.js';
+import { useFormularioModal } from './useFormularioModal.js';
 
 export function useCrudCatalogo(store, {
   // () => ({...}) — el form en blanco para un alta.
@@ -51,9 +53,14 @@ export function useCrudCatalogo(store, {
   const editar = ref(null);
   const form = ref(formVacio());
   const errorForm = ref('');
-  // Cerrar vía Modal.cerrar() reproduce la animación de salida;
-  // el @close del Modal es quien baja mostrarForm.
-  const modalForm = ref(null);
+  // Cerrar vía AppDialog.cerrar() reproduce la animación de salida; el
+  // @cerrado del AppDialog es quien baja mostrarForm. Escape, la X, el clic
+  // fuera y Cancelar pasan por `confirmarCierre`: con lo escrito sin guardar
+  // piden confirmación (useFormularioModal) y la pantalla monta el ConfirmDialog.
+  const {
+    modal: modalForm, tomarSnapshot, confirmarDescarte, dialogoDescarte,
+    confirmarCierre, cancelar, descartarCambios,
+  } = useFormularioModal(() => form.value);
 
   const porEliminar = ref(null);
   const eliminando = ref(false);
@@ -65,6 +72,7 @@ export function useCrudCatalogo(store, {
     editar.value = null;
     form.value = formVacio();
     errorForm.value = '';
+    tomarSnapshot();
     mostrarForm.value = true;
   }
 
@@ -72,6 +80,7 @@ export function useCrudCatalogo(store, {
     editar.value = item;
     form.value = aForm(item);
     errorForm.value = '';
+    tomarSnapshot();
     mostrarForm.value = true;
   }
 
@@ -89,7 +98,7 @@ export function useCrudCatalogo(store, {
       await despuesDeGuardar?.();
       modalForm.value?.cerrar();
     } catch (e) {
-      errorForm.value = mensajeErrorGuardar?.(e) || e?.message || 'Error al guardar';
+      errorForm.value = mensajeErrorGuardar?.(e) || traducirErrorDb(e, { porDefecto: 'Error al guardar' }).mensaje;
     } finally {
       guardando.value = false;
     }
@@ -105,7 +114,7 @@ export function useCrudCatalogo(store, {
       showToast(typeof textos.eliminado === 'function' ? textos.eliminado(item) : textos.eliminado);
       dialogoEliminar.value?.cerrar();
     } catch (e) {
-      showToast(e?.message || 'Error al eliminar', 'error');
+      showToast(traducirErrorDb(e, { porDefecto: 'Error al eliminar' }).mensaje, 'error');
     } finally {
       eliminando.value = false;
     }
@@ -115,7 +124,7 @@ export function useCrudCatalogo(store, {
     try {
       await store.cargar();
     } catch (e) {
-      showToast(e?.message || textos.errorCargar, 'error');
+      showToast(traducirErrorDb(e, { porDefecto: textos.errorCargar }).mensaje, 'error');
     }
   });
 
@@ -125,6 +134,7 @@ export function useCrudCatalogo(store, {
   return {
     lista, cargando,
     guardando, mostrarForm, editar, esEdicion: computed(() => !!editar.value), form, errorForm, modalForm,
+    confirmarCierre, cancelar, confirmarDescarte, dialogoDescarte, descartarCambios,
     porEliminar, eliminando, dialogoEliminar,
     abrirNueva, abrirEditar, guardar, confirmarEliminar,
     columna, direccion, ordenarPor, listaOrdenada,

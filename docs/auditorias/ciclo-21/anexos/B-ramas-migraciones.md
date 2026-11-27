@@ -1,5 +1,9 @@
 # Anexo B — Ramas, migraciones por rama y worktrees (Fase 0, Ciclo 21)
 
+> **Instantánea al 2026-10-05** (aviso añadido en el Ciclo 22, 2026-11-27). Describe el estado de esa
+> fecha, no el vigente: el estado de cada hallazgo y de cada pendiente está en
+> `docs/HISTORIAL-AUDITORIAS.md` (sección «Ciclo 21» y posteriores) y en `docs/CHANGELOG.md`.
+
 Fuente: comandos git de solo lectura desde el checkout principal (subagente, 2026-10-01) + verificaciones propias del auditor (hashes de functions, `schema_migrations`, catálogo de la base).
 
 **Contexto [Verificado]:** `main` local (`ffe61b0`) está 1 commit detrás de `origin/main` (`8356747` = PR #31). Worktrees: principal → `rediseno/sistema-visual` (7e413c3); `../materen-ti-main` → `docs/tiene-permiso-modulo-cobertura`; `../sistema-ti-v2` → `v2/tickets-f1` (c3e0d60). Los tres con working tree limpio salvo 2 archivos sin trackear en el principal.

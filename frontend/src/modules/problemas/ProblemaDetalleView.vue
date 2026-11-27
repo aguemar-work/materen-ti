@@ -61,10 +61,16 @@ function abrirEdicion() {
 }
 
 async function guardarEdicion() {
+  // `required` deja pasar un título hecho solo de espacios: se valida recortado.
+  const titulo = formEdicion.value.titulo.trim();
+  if (!titulo) {
+    showToast('Escriba el título del problema.', 'error');
+    return;
+  }
   guardandoEdicion.value = true;
   try {
     await store.actualizarCampos({
-      titulo: formEdicion.value.titulo,
+      titulo,
       descripcion: formEdicion.value.descripcion,
       causa_raiz: formEdicion.value.causa_raiz,
     });

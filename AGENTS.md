@@ -40,17 +40,18 @@ y — **obligatorio antes de aplicar una migración** — `docs/GOTCHAS-CLI.md`.
    por `api/passwords.js` → edge function `credenciales` (cifra con claves de
    servidor, audita en `accesos_log`). Nunca cifrado en el cliente.
 3. **Softdelete (`deleted_at`) en todo.** DELETE físico solo JEFE, vía RLS.
-4. **`credenciales.ver` tiene una sola fuente de verdad desde la migración 088:**
-   `tienePermisoCredenciales()` (`functions/credenciales.ts`, consulta directa a
-   `staff_permisos` porque corre con cliente admin y `auth.uid()` sería NULL;
-   corta por `rol === 'JEFE'` antes). El gemelo SQL
-   `tiene_permiso_credenciales_ver()` se eliminó por huérfano (ninguna policy lo
-   usaba). Si una policy necesita algún día el mismo chequeo, se recrea con un
-   consumidor real en el mismo cambio. El toggle del frontend es cosmético: la
-   barrera es el servidor.
-5. **`tienePermisoModulo()` idem:** la regla vive en RLS **y** repetida a mano
-   en `credenciales.ts` y `equipos-fotos.ts` (el cliente admin bypasea RLS), y
-   desde la migración 086 también en las RPC `SECURITY DEFINER`.
+   **Excepción vigente (079):** `equipo_accesorios` y `equipos_importacion` admiten DELETE por el staff con módulo
+   `equipos` (hoy la edición de accesorios borra y reinserta desde el cliente). Propuesta D2 del Ciclo 22 (pendiente del
+   dueño): mantener la excepción documentada y pasar el reemplazo de accesorios a una RPC atómica; no se amplía a otras tablas.
+4. **`credenciales.ver` tiene una sola fuente de verdad: `public.puede()` (migración 099).**
+   `tienePermisoCredenciales()` (`functions/credenciales.ts`) llama a la RPC `puede(p_user, 'credenciales.ver')`
+   por `functions/_shared/permisos.ts` (cliente admin: `auth.uid()` sería NULL; FAIL-CLOSED: un error de la RPC es
+   500, solo un `false` explícito niega con 403; corta por `rol === 'JEFE'` antes). Desde la 088 no existe el gemelo
+   SQL `tiene_permiso_credenciales_ver()` (huérfano); si una policy necesita el mismo chequeo, usa `puede_actual()`.
+   El toggle del frontend es cosmético: la barrera es el servidor.
+5. **`tienePermisoModulo()` idem:** `credenciales.ts` y `equipos-fotos.ts` ya no repiten la regla a mano: consultan
+   `puede(p_user, 'modulo:<id>')`. Las policies conservan `tiene_permiso_modulo()` como wrapper de la misma regla y
+   las RPC `SECURITY DEFINER` llevan su guard (en línea en la 086; `exigir_permiso()` en las posteriores a la 099).
 6. **No usar `db migrations up`.** Leer `docs/GOTCHAS-CLI.md` y verificar con un
    `select` después de aplicar — siempre.
 7. **No quitar `functionsUrl` de `getClient()`** (`api/client.js`): sin él, el
@@ -168,8 +169,8 @@ URL real y el DSN de Sentry), `.insforge/project.json`, `frontend/dist/**`,
      `target="_blank"` (se abre en el clic, sin `await` antes). Acciones de
      equipos (entregar, devolver, mover, estado, verificar) en
      `useEquiposAcciones` + `EquipoAccionesModales`, sobre las RPC de la 101.
-  3. `modules/tickets/TicketCamposGestion|TicketComentarios|TicketComposer|
-     TicketHistorial.vue` — contenido compartido entre `TicketDetalleView` y
+  3. `modules/tickets/TicketCamposGestion|TicketComposer|
+     TicketTimelineUnificado.vue` (feed único que reemplazó a TicketHistorial y TicketComentarios) — contenido compartido entre `TicketDetalleView` y
      `TicketDetallePanel`; las diferencias van como prop, nunca en uno solo.
   4. `stores/crearStorePaginado.js` — todo listado con paginación server-side
      (hoy: tickets, empleados, correos, equipos, licencias, kb, problemas);
@@ -212,18 +213,18 @@ URL real y el DSN de Sentry), `.insforge/project.json`, `frontend/dist/**`,
 
   | Function | Qué hace | Notas |
   | --- | --- | --- |
-  | `credenciales` | cifrar/revelar/entregas/auditoría; `mantenimiento` (autocierre y purga, 120) | secrets `CRED_KEY_V2`, `CRED_KEY_LEGACY`, `API_KEY`, `INSFORGE_BASE_URL`, `MANTENIMIENTO_SECRET`; auditoría fail-closed |
-  | `tickets` | crear (cerrada desde 2026-11-13)/buscar/seguir tickets públicos, adjuntos | rate-limit por IP/DNI |
+  | `credenciales` | cifrar/revelar/entregas/auditoría; `mantenimiento` (autocierre y purga, 120) | secrets `CRED_KEY_V2`, `CRED_KEY_LEGACY`, `CRED_KEY_SENSIBLE` (accesos sensibles), `API_KEY`, `INSFORGE_BASE_URL`, `MANTENIMIENTO_SECRET`; auditoría fail-closed |
+  | `tickets` | crear (cerrada desde 2026-11-13)/buscar/seguir tickets públicos, adjuntos | rate-limit por IP/DNI; secret `TICKETS_CREACION_ABIERTA` (`'si'` reabre la creación) |
   | `encuestas` | `abrir`/`responder` rondas anónimas | distinta de `ticket_satisfaccion` |
   | `equipos-fotos` | subir/borrar fotos (magic bytes + tamaño) | exige staff activo **con** módulo `equipos` |
   | `portal` | portal del empleado por enlace firmado (`abrir`, `confirmarEquipo`) | sin sesión; rate-limit por IP y por token; sin desplegar hasta aplicar la 109 |
 
 - ⚠️ **Tope de fotos**: el `4` vive en dos lugares que se mueven juntos,
   `MAX_FOTOS_EQUIPO` (`core/dominio-equipos.js`) y `MAX_FOTOS_POR_EQUIPO`
-  (`equipos-fotos.ts`). La migración 100 (sin aplicar) agrega el CHECK
-  `equipos_fotos_max`, que sí es frontera dura.
+  (`equipos-fotos.ts`). El CHECK `equipos_fotos_max` (migración 100, ya aplicada: figura en
+  `docs/esquema/snapshot.json`) es la frontera dura.
 - `schema_migrations`/`function_deploys` (069/070): qué está aplicado y
-  desplegado; sin RLS, solo cliente admin. Acción `version` en las 4 functions.
+  desplegado; sin RLS, solo cliente admin. Acción `version` en las 5 functions.
 - `functions/tsconfig.json` es solo para `deno check`; tocarlo no requiere deploy.
 - **Trigger `created_by`**: `set_created_by_only()` asume esa columna; con otro
   nombre de autor (`ticket_comentarios.autor_id`) crear una función propia.
@@ -243,7 +244,8 @@ URL real y el DSN de Sentry), `.insforge/project.json`, `frontend/dist/**`,
   con `npm run snapshot` en el mismo PR).
 - `npm run typecheck:functions` (raíz; requiere Deno — no usar `tsc`).
 - `cd frontend && npm test` — 0 fallas. Los smoke de integración que se saltan
-  lo hacen por secrets/cuentas que no existen (P0-04), no por estar rotos.
+  lo hacen por secrets/cuentas que no están en el entorno local, no por estar rotos
+  (P0-04 está resuelto desde 2026-09-26: las cuentas de CI existen).
 - `cd frontend && npx vite build`.
 - `node scripts/patrones-ui.mjs` (raíz): modal a mano, `<img>` sin `alt`,
   botón solo-ícono sin nombre accesible y las reglas de la versión "Expediente"
@@ -253,7 +255,7 @@ URL real y el DSN de Sentry), `.insforge/project.json`, `frontend/dist/**`,
 - `npm run test:integration` (frontend) contra el backend real: requiere los
   secrets `VITE_INSFORGE_URL`, `VITE_INSFORGE_ANON_KEY`,
   `INSFORGE_TEST_STAFF_EMAIL/PASSWORD` (cuenta dedicada a CI). En CI, el job
-  `test-integration` falla a propósito mientras falten (P0-04).
+  `test-integration` falla a propósito si falta alguno (P0-04, cerrado el 2026-09-26: hoy corren de verdad).
 - `node scripts/test-db.mjs`: invariantes de triggers (SQL con rollback).
 - Los discriminantes de autorización exigen un rechazo específico (SQLSTATE
   `42501`, `P0001` con el mensaje del guard, o el status HTTP real), nunca
@@ -275,7 +277,7 @@ This project uses [InsForge](https://insforge.dev): an all-in-one, open-source P
  - `insforge-debug`: diagnosing failures (SDK/HTTP errors, RLS denials, auth and OAuth issues) and running security or performance audits.
  - `insforge-integrations`: wiring external auth providers (Clerk, Auth0, WorkOS, Better Auth, etc.) for JWT-based RLS, or the OKX x402 payment facilitator.
  - `find-skills`: discovering additional skills on demand.
-- **Credentials:** app code reads keys from `.env.local`; the CLI reads `.insforge/project.json`. Never hardcode or commit keys.
+- **Credentials:** app code reads keys from `frontend/.env` (Vite también lee `.env.local`, ignorado por git); the CLI reads `.insforge/project.json`. Never hardcode or commit keys.
 
 Key patterns:
 

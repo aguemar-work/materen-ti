@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { insforgeApi } from '../api/insforge.js';
+import { anotarErrorDb } from '../api/erroresDb.js';
 
 export const useEmpresasStore = defineStore('empresas', {
   state: () => ({
@@ -15,8 +16,9 @@ export const useEmpresasStore = defineStore('empresas', {
       try {
         this.lista = await insforgeApi.listEmpresas();
       } catch (e) {
-        this.error = e?.message || 'Error al cargar empresas';
-        throw e;
+        const t = anotarErrorDb(e, { porDefecto: 'Error al cargar empresas' });
+        this.error = t.message;
+        throw t;
       } finally {
         this.cargando = false;
       }

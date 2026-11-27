@@ -8440,3 +8440,125 @@ begin
     raise exception 'TESTS_FALLARON [122a]: %', fallos;
   end if;
 end $$;
+
+-- ============================================================
+-- BLOQUE 123a — Endurecimiento del Ciclo 22 (123):
+--   [T1] handle_new_staff_user (076, invariante 1 / H-CRIT): un usuario nuevo
+--        queda staff INACTIVO, ASISTENTE, con sus 8 filas de
+--        staff_modulos_permisos y la fila credenciales.ver de staff_permisos.
+--   [S2] cuentas_url_http: solo http(s) sin espacios ni control (o vacía/NULL).
+--   [S5] la política de INSERT de kb_articulos exige estado borrador/en_revision
+--        a un no-JEFE (RLS no se ejerce desde aquí: se comprueba la política).
+--   [S7] el trigger de la 061 deja pasar la sesión sin usuario.
+-- ============================================================
+do $$
+declare
+  v_u uuid;
+  v_rol text;
+  v_activo boolean;
+  v_mods int;
+  v_perm int;
+  v_cuenta uuid;
+  v_check text;
+  v_def text;
+  v_rechazo boolean;
+  c_malas constant text[] := array[
+    'javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,x', 'vbscript:x',
+    'file:///etc/passwd', 'ftp://ejemplo.pe', '//ejemplo.pe', 'ejemplo.pe',
+    'https://', ' https://ejemplo.pe', 'https://ejemplo.pe/con espacio'
+  ];
+  c_buenas constant text[] := array[
+    'https://portal.ejemplo.pe/login', 'http://192.168.1.10:8080/admin', 'HTTPS://EJEMPLO.PE', ''
+  ];
+  u text;
+  n int := 0;
+  fallos text := '';
+begin
+  -- ── [T1] el alta de un usuario crea staff inactivo con los tres inserts ──
+  insert into auth.users (email) values ('__test_ci_123a_nuevo@example.test') returning id into v_u;
+  select rol, activo into v_rol, v_activo from public.staff where user_id = v_u;
+  if not found then
+    fallos := fallos || '[T1] handle_new_staff_user no creó la fila de staff; ';
+  else
+    if v_activo is distinct from false then fallos := fallos || '[T1] el staff nuevo no quedó INACTIVO (H-CRIT); '; end if;
+    if v_rol is distinct from 'ASISTENTE' then fallos := fallos || '[T1] el staff nuevo no es ASISTENTE (' || coalesce(v_rol, 'null') || '); '; end if;
+  end if;
+  select count(*) into v_mods from public.staff_modulos_permisos where staff_user_id = v_u;
+  if v_mods <> 8 then fallos := fallos || '[T1] staff_modulos_permisos: ' || v_mods || ' filas en vez de 8; '; end if;
+  select count(*) into v_perm from public.staff_permisos where staff_user_id = v_u and permiso = 'credenciales.ver';
+  if v_perm <> 1 then fallos := fallos || '[T1] falta la fila credenciales.ver de staff_permisos; '; end if;
+  if not exists (
+    select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'auth' and c.relname = 'users' and not t.tgisinternal and t.tgenabled <> 'D'
+       and pg_get_triggerdef(t.oid) ilike '%handle_new_staff_user%'
+  ) then
+    fallos := fallos || '[T1] no hay un trigger activo en auth.users que llame a handle_new_staff_user; ';
+  end if;
+
+  -- ── [S7] sin sesión, activar un staff ya no lo bloquea el trigger de la 061 ──
+  begin
+    update public.staff set activo = true where user_id = v_u;
+    select activo into v_activo from public.staff where user_id = v_u;
+    if v_activo is distinct from true then fallos := fallos || '[S7] el UPDATE sin sesión no activó al staff; '; end if;
+  exception when others then
+    fallos := fallos || '[S7] el trigger bloqueó una sesión sin usuario: ' || sqlerrm || '; ';
+  end;
+  v_def := pg_get_functiondef('public.check_staff_autoedicion_solo_nombre()'::regprocedure);
+  if position('auth.uid() is not null' in v_def) = 0 or position('not es_jefe()' in v_def) = 0 then
+    fallos := fallos || '[S7] el cuerpo del trigger perdió la exención sin sesión o el chequeo de JEFE; ';
+  end if;
+
+  -- ── [S2] cuentas_url_http ──
+  select pg_get_constraintdef(oid) into v_check from pg_constraint
+   where conname = 'cuentas_url_http' and conrelid = 'public.cuentas'::regclass;
+  if v_check is null then
+    fallos := fallos || '[S2] no existe el CHECK cuentas_url_http; ';
+  else
+    insert into public.plataformas (id, nombre) values ('__test_ci_123a__', '__TEST_CI__ Plataforma 123a');
+    foreach u in array c_malas loop
+      n := n + 1;
+      v_rechazo := false;
+      begin
+        insert into public.cuentas (plataforma_id, usuario, tipo_cuenta, url)
+          values ('__test_ci_123a__', '__test_ci_123a_' || n, 'reutilizable', u);
+      exception when check_violation then v_rechazo := true;
+      end;
+      if not v_rechazo then fallos := fallos || '[S2] el CHECK dejó pasar la URL «' || u || '»; '; end if;
+    end loop;
+    foreach u in array c_buenas loop
+      n := n + 1;
+      begin
+        insert into public.cuentas (plataforma_id, usuario, tipo_cuenta, url)
+          values ('__test_ci_123a__', '__test_ci_123a_' || n, 'reutilizable', u) returning id into v_cuenta;
+      exception when check_violation then
+        fallos := fallos || '[S2] el CHECK rechazó la URL válida «' || u || '»; ';
+      end;
+    end loop;
+    n := n + 1;
+    begin
+      insert into public.cuentas (plataforma_id, usuario, tipo_cuenta, url)
+        values ('__test_ci_123a__', '__test_ci_123a_' || n, 'reutilizable', null) returning id into v_cuenta;
+    exception when check_violation then
+      fallos := fallos || '[S2] el CHECK rechazó una URL NULL; ';
+    end;
+  end if;
+
+  -- ── [S5] la política de INSERT de kb_articulos restringe el estado ──
+  select with_check into v_check from pg_policies
+   where schemaname = 'public' and tablename = 'kb_articulos' and cmd = 'INSERT'
+     and policyname = 'staff puede crear articulos kb';
+  if v_check is null then
+    fallos := fallos || '[S5] no existe la política de INSERT de kb_articulos; ';
+  elsif position('borrador' in v_check) = 0 or position('en_revision' in v_check) = 0
+        or position('jefe' in v_check) = 0 then
+    fallos := fallos || '[S5] la política de INSERT de KB no restringe el estado de un no-JEFE: ' || v_check || '; ';
+  elsif position('publicado' in v_check) > 0 then
+    fallos := fallos || '[S5] la política de INSERT de KB menciona publicado; ';
+  end if;
+
+  if fallos = '' then
+    raise exception 'TESTS_OK [123a] — invariantes verificados, todo revertido';
+  else
+    raise exception 'TESTS_FALLARON [123a]: %', fallos;
+  end if;
+end $$;

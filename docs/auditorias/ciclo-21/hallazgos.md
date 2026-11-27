@@ -1,5 +1,9 @@
 # Ciclo 21 — Hallazgos acumulados
 
+> **Instantánea al 2026-10-05** (aviso añadido en el Ciclo 22, 2026-11-27). Describe el estado de esa
+> fecha, no el vigente: el estado de cada hallazgo y de cada pendiente está en
+> `docs/HISTORIAL-AUDITORIAS.md` (sección «Ciclo 21» y posteriores) y en `docs/CHANGELOG.md`.
+
 Formato: ver encargo del ciclo. Se agregan por fase. IDs `C21-<ÁREA>-NNN`. Áreas: NEG (Negocio) · ITIL · SEC (Seguridad) · ARQ (Arquitectura) · DAT (Datos) · UX · OPS (Operación) · CUM (Cumplimiento) · DOC (Documentación, subárea de Operación).
 
 ## Fase 0 — Reconocimiento (2026-10-01)

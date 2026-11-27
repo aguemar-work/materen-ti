@@ -15,6 +15,7 @@ import { describe, it, expect } from 'vitest';
 import {
   esRechazoDeAutorizacionSql,
   esRechazoDeAutorizacionAccion,
+  esLecturaSinAcceso,
   mensajeAcceso,
   mensajeInsert,
   mensajeRpc,
@@ -51,6 +52,33 @@ describe('esRechazoDeAutorizacionSql', () => {
     // dejaba pasar en falso: un typo en el nombre de la tabla también
     // produce un error, pero no prueba nada sobre RLS/permisos.
     expect(esRechazoDeAutorizacionSql({ code: '42P01', message: 'relation "stafff" does not exist' })).toBe(false);
+  });
+});
+
+describe('esLecturaSinAcceso (T3: una lectura vacía no es un rechazo)', () => {
+  const denegada = { data: null, error: { code: '42501', message: 'permission denied for table staff' } };
+  const vacia = { data: [], error: null };
+
+  it('por defecto, 0 filas sin error NO cuenta como rechazo', () => {
+    expect(esLecturaSinAcceso(vacia)).toBe(false);
+  });
+
+  it('por defecto, un 42501 SÍ cuenta', () => {
+    expect(esLecturaSinAcceso(denegada)).toBe(true);
+  });
+
+  it('un error ajeno a la autorización (tabla inexistente) no cuenta, ni con filasVaciasValen', () => {
+    const typo = { data: null, error: { code: '42P01', message: 'relation "stafff" does not exist' } };
+    expect(esLecturaSinAcceso(typo)).toBe(false);
+    expect(esLecturaSinAcceso(typo, { filasVaciasValen: true })).toBe(false);
+  });
+
+  it('filasVaciasValen: 0 filas cuenta (RLS filtra en sesión autenticada)', () => {
+    expect(esLecturaSinAcceso(vacia, { filasVaciasValen: true })).toBe(true);
+  });
+
+  it('filasVaciasValen: con filas devueltas NO cuenta', () => {
+    expect(esLecturaSinAcceso({ data: [{ id: 1 }], error: null }, { filasVaciasValen: true })).toBe(false);
   });
 });
 

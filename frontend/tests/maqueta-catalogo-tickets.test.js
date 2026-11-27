@@ -12,8 +12,8 @@ import { prioridadInfo, prioridadSugeridaDe } from '../src/core/dominio-tickets.
 
 const SQL = readFileSync(fileURLToPath(new URL('../../migrations/116_catalogo_tickets_v2.sql', import.meta.url)), 'utf8');
 const SQL_119 = readFileSync(fileURLToPath(new URL('../../migrations/119_reclasificar_ticket_tecnico.sql', import.meta.url)), 'utf8');
-const JEFE = { id: 'u-jefe', esJefe: true, moduloTickets: true, email: 'jefe@materen.pe' };
-const ASISTENTE = { id: 'u-asis-1', esJefe: false, moduloTickets: true, email: 'dhuaman@materen.pe' };
+const JEFE = { id: 'u-jefe', esJefe: true, moduloTickets: true, email: 'jefe@demo.test' };
+const ASISTENTE = { id: 'u-asis-1', esJefe: false, moduloTickets: true, email: 'asistente@demo.test' };
 const clonar = (v) => JSON.parse(JSON.stringify(v));
 
 // Filas del bloque 2.c: ( n, 'cat', 'Nombre cat', 'origen', 'Subcategoría', array[...], 'tipo', 'prioridad', aviso)

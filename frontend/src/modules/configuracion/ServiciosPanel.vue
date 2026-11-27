@@ -20,6 +20,7 @@ import { infoNotificacion } from '../../core/notificacionInfo.js';
 import BadgeEstado from '../../components/shared/BadgeEstado.vue';
 import ConfirmDialog from '../../components/shared/ConfirmDialog.vue';
 import MenuAcciones from '../../components/shared/MenuAcciones.vue';
+import { useFormularioModal } from '../../composables/useFormularioModal.js';
 import AppDialog from '../../components/ui/AppDialog.vue';
 import AppButton from '../../components/ui/AppButton.vue';
 import AppVacio from '../../components/ui/AppVacio.vue';
@@ -41,7 +42,10 @@ const editar = ref(null);
 const form = ref(vacio());
 const guardando = ref(false);
 const errorForm = ref('');
-const modalForm = ref(null);
+const {
+  modal: modalForm, tomarSnapshot, confirmarDescarte, dialogoDescarte,
+  confirmarCierre, cancelar, descartarCambios,
+} = useFormularioModal(() => form.value);
 const infoError = infoNotificacion('error');
 const cNombre = useCampoAccesible();
 const cDescripcion = useCampoAccesible();
@@ -53,6 +57,7 @@ function abrirNuevo() {
   editar.value = null;
   form.value = vacio();
   errorForm.value = '';
+  tomarSnapshot();
   mostrarForm.value = true;
 }
 
@@ -66,6 +71,7 @@ function abrirEditar(servicio) {
     horario: servicio.horario || '',
   };
   errorForm.value = '';
+  tomarSnapshot();
   mostrarForm.value = true;
 }
 
@@ -181,6 +187,7 @@ onMounted(async () => {
     <AppDialog
       v-if="mostrarForm"
       ref="modalForm"
+      :confirmar-cierre="confirmarCierre"
       :titulo="editar ? `Editar “${editar.nombre}”` : 'Nuevo servicio'"
       size="sm"
       @cerrado="mostrarForm = false"
@@ -229,10 +236,23 @@ onMounted(async () => {
         </div>
       </form>
       <template #acciones>
-        <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="modalForm?.cerrar()" />
+        <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="cancelar" />
         <AppButton type="submit" form="servicio-form" :label="guardando ? 'Guardando...' : 'Guardar'" :loading="guardando" />
       </template>
     </AppDialog>
+
+    <!-- Descartar cambios sin guardar (Escape, clic fuera, la X o Cancelar) -->
+    <ConfirmDialog
+      v-if="confirmarDescarte"
+      ref="dialogoDescarte"
+      destructivo
+      titulo="Cambios sin guardar"
+      mensaje="Hay cambios sin guardar. ¿Desea continuar?"
+      confirmar-label="Descartar y salir"
+      cancelar-label="Seguir editando"
+      @cerrado="confirmarDescarte = false"
+      @confirm="descartarCambios"
+    />
 
     <!-- Confirmación destructiva (ConfirmDialog compartido) -->
     <ConfirmDialog

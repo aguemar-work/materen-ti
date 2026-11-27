@@ -40,11 +40,11 @@ function hace(dias = 0, horas = 0) {
   return new Date(Date.now() - dias * DIA_MS - horas * 3600000).toISOString();
 }
 
-// Con `?maqueta=asistente` la sesión es la de Diego Huamán (ASISTENTE, sin los
+// Con `?maqueta=asistente` la sesión es la de Asistente Demo (ASISTENTE, sin los
 // módulos licencias ni problemas): ver maqueta/inicio.js.
 export const USUARIO_MAQUETA = ESCENARIO === 'asistente'
-  ? { id: 'u-asis-1', email: 'dhuaman@materen.pe', emailVerified: true, profile: { name: 'Diego Huamán Rojas' } }
-  : { id: 'u-jefe', email: 'jefe@materen.pe', emailVerified: true, profile: { name: 'Alejandro Guevara' } };
+  ? { id: 'u-asis-1', email: 'asistente@demo.test', emailVerified: true, profile: { name: 'Asistente Demo' } }
+  : { id: 'u-jefe', email: 'jefe@demo.test', emailVerified: true, profile: { name: 'Jefe Demo' } };
 // Las RPC de solicitudes necesitan saber si quien actúa es jefe (omitir un paso obligatorio).
 definirActorSolicitudes({ id: USUARIO_MAQUETA.id, esJefe: ESCENARIO !== 'asistente' });
 // Lo mismo para la KEDB: un jefe publica el workaround; otro rol lo deja en revisión.
@@ -64,8 +64,8 @@ definirActorEscalamiento({ id: USUARIO_MAQUETA.id, esJefe: ESCENARIO !== 'asiste
 
 // ── Staff ───────────────────────────────────────────────────────────────────
 const staff = [
-  { user_id: 'u-jefe', nombre: 'Alejandro Guevara', rol: 'JEFE', activo: true, created_at: hace(400) },
-  { user_id: 'u-asis-1', nombre: 'Diego Huamán Rojas', rol: 'ASISTENTE', activo: true, tecnico_mesa: true, created_at: hace(200) },
+  { user_id: 'u-jefe', nombre: 'Jefe Demo', rol: 'JEFE', activo: true, created_at: hace(400) },
+  { user_id: 'u-asis-1', nombre: 'Asistente Demo', rol: 'ASISTENTE', activo: true, tecnico_mesa: true, created_at: hace(200) },
   { user_id: 'u-asis-2', nombre: 'Lucía Paredes Soto', rol: 'ASISTENTE', activo: true, tecnico_mesa: true, created_at: hace(90) },
   { user_id: 'u-asis-3', nombre: 'Kevin Ramos Álvarez', rol: 'ASISTENTE', activo: false, created_at: hace(2) },
 ];
@@ -470,8 +470,8 @@ const asignaciones_equipo = [
 
 // Kardex con actores (user_id + user_email) y uno heredado sin actor
 // ("no registrado (legado)"): los eventos de antes de la auditoría de actor.
-const JEFE = { user_id: 'u-jefe', user_email: 'jefe@materen.pe' };
-const DIEGO = { user_id: 'u-asis-1', user_email: 'dhuaman@materen.pe' };
+const JEFE = { user_id: 'u-jefe', user_email: 'jefe@demo.test' };
+const DIEGO = { user_id: 'u-asis-1', user_email: 'asistente@demo.test' };
 const LUCIA = { user_id: 'u-asis-2', user_email: 'lparedes@materen.pe' };
 const LEGADO = { user_id: null, user_email: null };
 
@@ -665,30 +665,30 @@ const ticket_comentarios = [
 
 const ticket_eventos = [
   { id: 'te01', ticket_id: 't114', evento: 'creado', detalle: null, user_email: null, user_id: null, created_at: hace(3, 6) },
-  { id: 'te02', ticket_id: 't114', evento: 'reasignado', detalle: null, user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(3, 5) },
-  { id: 'te03', ticket_id: 't114', evento: 'estado_cambiado', detalle: 'De "abierto" a "en_progreso"', user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(3, 4) },
-  { id: 'te04', ticket_id: 't114', evento: 'escalado', detalle: 'De "N1" a "N2". Motivo: El router 4G no enciende ni con otro cargador; se necesita revisar el enlace.', user_email: 'dhuaman@materen.pe', user_id: 'u-asis-1', created_at: hace(3, 3) },
+  { id: 'te02', ticket_id: 't114', evento: 'reasignado', detalle: null, user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(3, 5) },
+  { id: 'te03', ticket_id: 't114', evento: 'estado_cambiado', detalle: 'De "abierto" a "en_progreso"', user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(3, 4) },
+  { id: 'te04', ticket_id: 't114', evento: 'escalado', detalle: 'De "N1" a "N2". Motivo: El router 4G no enciende ni con otro cargador; se necesita revisar el enlace.', user_email: 'asistente@demo.test', user_id: 'u-asis-1', created_at: hace(3, 3) },
   { id: 'te05', ticket_id: 't112', evento: 'creado', detalle: null, user_email: null, user_id: null, created_at: hace(16) },
-  { id: 'te06', ticket_id: 't112', evento: 'prioridad_cambiada', detalle: 'De "alta" a "urgente"', user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(15, 20) },
-  { id: 'te07', ticket_id: 't112', evento: 'estado_cambiado', detalle: 'De "abierto" a "en_progreso"', user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(15, 18) },
-  { id: 'te08', ticket_id: 't111', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(7) },
+  { id: 'te06', ticket_id: 't112', evento: 'prioridad_cambiada', detalle: 'De "alta" a "urgente"', user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(15, 20) },
+  { id: 'te07', ticket_id: 't112', evento: 'estado_cambiado', detalle: 'De "abierto" a "en_progreso"', user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(15, 18) },
+  { id: 'te08', ticket_id: 't111', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(7) },
   { id: 'te09', ticket_id: 't111', evento: 'estado_cambiado', detalle: 'De "resuelto" a "reabierto"', user_email: null, user_id: null, created_at: hace(5) },
-  { id: 'te10', ticket_id: 't110', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'dhuaman@materen.pe', user_id: 'u-asis-1', created_at: hace(3) },
-  { id: 'te11', ticket_id: 't109', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(8) },
-  { id: 'te12', ticket_id: 't108', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(13) },
-  { id: 'te13', ticket_id: 't108', evento: 'estado_cambiado', detalle: 'De "resuelto" a "cerrado"', user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(12) },
-  { id: 'te14', ticket_id: 't107', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'dhuaman@materen.pe', user_id: 'u-asis-1', created_at: hace(19, 12) },
+  { id: 'te10', ticket_id: 't110', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'asistente@demo.test', user_id: 'u-asis-1', created_at: hace(3) },
+  { id: 'te11', ticket_id: 't109', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(8) },
+  { id: 'te12', ticket_id: 't108', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(13) },
+  { id: 'te13', ticket_id: 't108', evento: 'estado_cambiado', detalle: 'De "resuelto" a "cerrado"', user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(12) },
+  { id: 'te14', ticket_id: 't107', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'asistente@demo.test', user_id: 'u-asis-1', created_at: hace(19, 12) },
   { id: 'te15', ticket_id: 't106', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'lparedes@materen.pe', user_id: 'u-asis-2', created_at: hace(25, 6) },
-  { id: 'te16', ticket_id: 't105', evento: 'estado_cambiado', detalle: 'De "abierto" a "rechazado"', user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(27) },
+  { id: 'te16', ticket_id: 't105', evento: 'estado_cambiado', detalle: 'De "abierto" a "rechazado"', user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(27) },
   { id: 'te17', ticket_id: 't108', evento: 'encuesta_enviada', detalle: null, user_email: null, user_id: null, created_at: hace(12) },
   { id: 'te18', ticket_id: 't120', evento: 'estado_cambiado', detalle: 'De "en_progreso" a "resuelto"', user_email: 'lparedes@materen.pe', user_id: 'u-asis-2', created_at: hace(0, 6) },
   { id: 'te19', ticket_id: 't110', evento: 'encuesta_respondida', detalle: 'Nivel 2', user_email: null, user_id: null, created_at: hace(2) },
   { id: 'te20', ticket_id: 't110', evento: 'estado_cambiado', detalle: 'De "resuelto" a "cerrado"', user_email: null, user_id: null, created_at: hace(2) },
   { id: 'te21', ticket_id: 't109', evento: 'estado_cambiado', detalle: 'De "resuelto" a "cerrado"', user_email: null, user_id: null, created_at: hace(7) },
   { id: 'te22', ticket_id: 't109', evento: 'cerrado_automatico', detalle: 'Cerrado automático – Sin validación (24 h sin calificación)', user_email: null, user_id: null, created_at: hace(7) },
-  { id: 'te-esc-01', ticket_id: 't112', evento: 'escalado', detalle: 'De "N1" a "N2". Motivo: Se limpió el ventilador y siguió apagándose.', user_email: 'dhuaman@materen.pe', user_id: 'u-asis-1', created_at: hace(15, 10) },
-  { id: 'te-esc-02', ticket_id: 't112', evento: 'escalado', detalle: 'De "N2" a "N3". Motivo: Falla de placa en garantía. Especialista: Lenovo — servicio técnico.', user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(14, 20) },
-  { id: 'te-esc-03', ticket_id: 't112', evento: 'escalamiento_actualizado', detalle: 'Lenovo confirmó el cambio de placa; espera el repuesto.', user_email: 'jefe@materen.pe', user_id: 'u-jefe', created_at: hace(6) },
+  { id: 'te-esc-01', ticket_id: 't112', evento: 'escalado', detalle: 'De "N1" a "N2". Motivo: Se limpió el ventilador y siguió apagándose.', user_email: 'asistente@demo.test', user_id: 'u-asis-1', created_at: hace(15, 10) },
+  { id: 'te-esc-02', ticket_id: 't112', evento: 'escalado', detalle: 'De "N2" a "N3". Motivo: Falla de placa en garantía. Especialista: Lenovo — servicio técnico.', user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(14, 20) },
+  { id: 'te-esc-03', ticket_id: 't112', evento: 'escalamiento_actualizado', detalle: 'Lenovo confirmó el cambio de placa; espera el repuesto.', user_email: 'jefe@demo.test', user_id: 'u-jefe', created_at: hace(6) },
 ];
 
 // ── Escalamiento por niveles (migración 121) ───────────────────────────────
@@ -948,14 +948,14 @@ const accesos_sensibles_permisos = [
 
 // ── Auditoría, notificaciones, entregas ─────────────────────────────────────
 const accesos_log = [
-  { id: 'log01', user_email: 'jefe@materen.pe', cuenta_usuario: 'jhuaman', plataforma: 'Vpn Forticlient', accion: 'ver', detalle: 'Motivo: soporte remoto', created_at: hace(0, 1) },
-  { id: 'log02', user_email: 'dhuaman@materen.pe', cuenta_usuario: 'jvargas', plataforma: 'Bitrix24', accion: 'entrega_creada', detalle: 'Enlace válido por 24 h', created_at: hace(3) },
+  { id: 'log01', user_email: 'jefe@demo.test', cuenta_usuario: 'jhuaman', plataforma: 'Vpn Forticlient', accion: 'ver', detalle: 'Motivo: soporte remoto', created_at: hace(0, 1) },
+  { id: 'log02', user_email: 'asistente@demo.test', cuenta_usuario: 'jvargas', plataforma: 'Bitrix24', accion: 'entrega_creada', detalle: 'Enlace válido por 24 h', created_at: hace(3) },
   { id: 'log03', user_email: null, cuenta_usuario: 'jvargas', plataforma: 'Bitrix24', accion: 'entrega_abierta', detalle: 'Abierta desde el enlace', created_at: hace(2, 20) },
-  { id: 'log04', user_email: 'jefe@materen.pe', cuenta_usuario: 'rquispe@materen.pe', plataforma: 'Gmail', accion: 'copiar', detalle: null, created_at: hace(4) },
+  { id: 'log04', user_email: 'jefe@demo.test', cuenta_usuario: 'rquispe@materen.pe', plataforma: 'Gmail', accion: 'copiar', detalle: null, created_at: hace(4) },
   { id: 'log05', user_email: 'lparedes@materen.pe', cuenta_usuario: null, plataforma: null, accion: 'acceso_denegado', detalle: 'Ruta /actividad', created_at: hace(5) },
-  { id: 'log06', user_email: 'jefe@materen.pe', cuenta_usuario: 'cflores', plataforma: 'Erp Siscont', accion: 'ver', detalle: 'Motivo: restablecer acceso', created_at: hace(13) },
-  { id: 'log07', user_email: 'jefe@materen.pe', cuenta_usuario: 'almacen.chorrillos@materen.pe', plataforma: 'Gmail', accion: 'enviar', detalle: null, created_at: hace(10) },
-  { id: 'log08', user_email: 'jefe@materen.pe', cuenta_usuario: 'Router principal sede', plataforma: null, accion: 'permiso_otorgado', detalle: 'Diego Huamán Rojas', created_at: hace(8) },
+  { id: 'log06', user_email: 'jefe@demo.test', cuenta_usuario: 'cflores', plataforma: 'Erp Siscont', accion: 'ver', detalle: 'Motivo: restablecer acceso', created_at: hace(13) },
+  { id: 'log07', user_email: 'jefe@demo.test', cuenta_usuario: 'almacen.chorrillos@materen.pe', plataforma: 'Gmail', accion: 'enviar', detalle: null, created_at: hace(10) },
+  { id: 'log08', user_email: 'jefe@demo.test', cuenta_usuario: 'Router principal sede', plataforma: null, accion: 'permiso_otorgado', detalle: 'Asistente Demo', created_at: hace(8) },
   { id: 'log09', user_email: null, cuenta_usuario: '(sistema)', plataforma: null, accion: 'purga_ejecutada', detalle: 'entregas: 2 · notificaciones: 5', created_at: hace(1, 3) },
   { id: 'log10', user_email: 'lparedes@materen.pe', cuenta_usuario: 'cflores', plataforma: 'Erp Siscont', accion: 'revelado_denegado', detalle: 'Sin permiso para ver contraseñas', created_at: hace(6) },
 ];
@@ -987,8 +987,8 @@ const entregas = [
 // Hoja de vida append-only: nunca lleva DNI ni valores de contacto. `rol_actor`
 // es tecnico | jefe | usuario | sistema | legado; los eventos heredados no
 // tienen actor ("no registrado (legado)").
-const ACTOR_JEFE = { user_id: 'u-jefe', user_email: 'jefe@materen.pe', rol_actor: 'jefe' };
-const ACTOR_DIEGO = { user_id: 'u-asis-1', user_email: 'dhuaman@materen.pe', rol_actor: 'tecnico' };
+const ACTOR_JEFE = { user_id: 'u-jefe', user_email: 'jefe@demo.test', rol_actor: 'jefe' };
+const ACTOR_DIEGO = { user_id: 'u-asis-1', user_email: 'asistente@demo.test', rol_actor: 'tecnico' };
 const ACTOR_LUCIA = { user_id: 'u-asis-2', user_email: 'lparedes@materen.pe', rol_actor: 'tecnico' };
 const ACTOR_SISTEMA = { user_id: null, user_email: null, rol_actor: 'sistema' };
 const ACTOR_LEGADO = { user_id: null, user_email: null, rol_actor: 'legado' };

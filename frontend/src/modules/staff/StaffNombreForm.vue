@@ -5,7 +5,10 @@
 // que StaffModulosForm.vue: llama al API directo, sin pasar por un store.
 import { ref } from 'vue';
 import { insforgeApi } from '../../api/insforge.js';
+import { traducirErrorDb } from '../../api/erroresDb.js';
+import { useFormularioModal } from '../../composables/useFormularioModal.js';
 import AppDialog from '../../components/ui/AppDialog.vue';
+import ConfirmDialog from '../../components/shared/ConfirmDialog.vue';
 import AppButton from '../../components/ui/AppButton.vue';
 import { useCampoAccesible } from '../../composables/useCampoAccesible.js';
 import { infoNotificacion } from '../../core/notificacionInfo.js';
@@ -15,10 +18,14 @@ const props = defineProps({
 });
 const emit = defineEmits(['cerrar', 'guardado']);
 
-const modal = ref(null);
 const guardando = ref(false);
 const error = ref('');
 const nombre = ref(props.miembro.nombre);
+
+// Escape, la X, el clic fuera y Cancelar piden confirmación si el nombre cambió.
+const { modal, tomarSnapshot, confirmarDescarte, dialogoDescarte, confirmarCierre, cancelar, descartarCambios } =
+  useFormularioModal(() => nombre.value);
+tomarSnapshot();
 
 const campoNombre = useCampoAccesible({
   ayuda: () => 'Aparece en tickets, problemas y reportes en vez del usuario de acceso.',
@@ -38,7 +45,7 @@ async function guardar() {
     emit('guardado', actualizado);
     modal.value?.cerrar();
   } catch (e) {
-    error.value = e?.message || 'Error al guardar el nombre';
+    error.value = traducirErrorDb(e, { porDefecto: 'Error al guardar el nombre' }).mensaje;
   } finally {
     guardando.value = false;
   }
@@ -46,7 +53,7 @@ async function guardar() {
 </script>
 
 <template>
-  <AppDialog ref="modal" titulo="Editar nombre" size="sm" @cerrado="emit('cerrar')">
+  <AppDialog ref="modal" titulo="Editar nombre" size="sm" :confirmar-cierre="confirmarCierre" @cerrado="emit('cerrar')">
     <form id="staff-nombre-form" class="space-y-4" @submit.prevent="guardar">
       <div class="campo" :class="{ 'campo--invalido': campoNombre.invalido.value, 'campo--inerte': guardando }">
         <label class="campo__etiqueta" :for="campoNombre.id">
@@ -78,8 +85,20 @@ async function guardar() {
     </form>
 
     <template #acciones>
-      <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="modal?.cerrar()" />
+      <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="cancelar" />
       <AppButton type="submit" form="staff-nombre-form" :label="guardando ? 'Guardando...' : 'Guardar'" :loading="guardando" />
     </template>
   </AppDialog>
+
+  <ConfirmDialog
+    v-if="confirmarDescarte"
+    ref="dialogoDescarte"
+    destructivo
+    titulo="Cambios sin guardar"
+    mensaje="Hay cambios sin guardar. ¿Desea continuar?"
+    confirmar-label="Descartar y salir"
+    cancelar-label="Seguir editando"
+    @cerrado="confirmarDescarte = false"
+    @confirm="descartarCambios"
+  />
 </template>

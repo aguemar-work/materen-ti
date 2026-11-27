@@ -7,6 +7,8 @@ import { usePaginacion } from '../../composables/usePaginacion.js';
 import { useOrdenTabla } from '../../composables/useOrdenTabla.js';
 import { infoNotificacion } from '../../core/notificacionInfo.js';
 import { useCampoAccesible } from '../../composables/useCampoAccesible.js';
+import { useFormularioModal } from '../../composables/useFormularioModal.js';
+import { traducirErrorDb } from '../../api/erroresDb.js';
 import AppDialog from '../../components/ui/AppDialog.vue';
 import ConfirmDialog from '../../components/shared/ConfirmDialog.vue';
 import MenuAcciones from '../../components/shared/MenuAcciones.vue';
@@ -32,9 +34,11 @@ const infoErrorForm = infoNotificacion('error');
 
 // Cerrar vía AppDialog.cerrar() reproduce la animación de salida;
 // el @cerrado del AppDialog es quien baja mostrarForm.
-const modalForm = ref(null);
-
 const form = ref({ id: '', nombre: '', icono: '' });
+const {
+  modal: modalForm, tomarSnapshot, confirmarDescarte, dialogoDescarte,
+  confirmarCierre, cancelar, descartarCambios,
+} = useFormularioModal(() => form.value);
 
 const listaFiltrada = computed(() => {
   const q = busqueda.value.trim().toLowerCase();
@@ -67,6 +71,7 @@ function abrirNueva() {
   plataformaEditar.value = null;
   form.value = { id: '', nombre: '', icono: '' };
   errorForm.value = '';
+  tomarSnapshot();
   mostrarForm.value = true;
 }
 
@@ -74,6 +79,7 @@ function abrirEditar(plataforma) {
   plataformaEditar.value = plataforma;
   form.value = { id: plataforma.id, nombre: plataforma.nombre, icono: plataforma.icono || '' };
   errorForm.value = '';
+  tomarSnapshot();
   mostrarForm.value = true;
 }
 
@@ -96,7 +102,7 @@ async function guardar() {
     }
     cerrarForm();
   } catch (e) {
-    errorForm.value = e?.message || 'Error al guardar plataforma';
+    errorForm.value = traducirErrorDb(e, { entidad: 'plataforma', porDefecto: 'Error al guardar plataforma' }).mensaje;
   } finally {
     guardando.value = false;
   }
@@ -116,7 +122,7 @@ async function confirmarBaja() {
     showToast(`"${p.nombre}" dada de baja`);
     dialogoBaja.value?.cerrar();
   } catch (e) {
-    showToast(e?.message || 'Error al dar de baja', 'error');
+    showToast(traducirErrorDb(e, { porDefecto: 'Error al dar de baja' }).mensaje, 'error');
   } finally {
     dandoDeBaja.value = false;
   }
@@ -257,6 +263,7 @@ onMounted(async () => {
     <AppDialog
       v-if="mostrarForm"
       ref="modalForm"
+      :confirmar-cierre="confirmarCierre"
       :titulo="esEdicion ? 'Editar plataforma' : 'Nueva plataforma'"
       size="sm"
       @cerrado="cerrarForm"
@@ -335,10 +342,23 @@ onMounted(async () => {
         </div>
       </form>
       <template #acciones>
-        <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="modalForm?.cerrar()" />
+        <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="cancelar" />
         <AppButton type="submit" form="plat-form" :label="guardando ? 'Guardando...' : 'Guardar'" :loading="guardando" />
       </template>
     </AppDialog>
+
+    <!-- Descartar cambios sin guardar (Escape, clic fuera, la X o Cancelar) -->
+    <ConfirmDialog
+      v-if="confirmarDescarte"
+      ref="dialogoDescarte"
+      destructivo
+      titulo="Cambios sin guardar"
+      mensaje="Hay cambios sin guardar. ¿Desea continuar?"
+      confirmar-label="Descartar y salir"
+      cancelar-label="Seguir editando"
+      @cerrado="confirmarDescarte = false"
+      @confirm="descartarCambios"
+    />
 
     <!-- Confirmación destructiva (ConfirmDialog compartido, tier base) -->
     <ConfirmDialog

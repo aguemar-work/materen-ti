@@ -1,5 +1,9 @@
 # Anexo C — Índice de hallazgos de los Ciclos 1–20 (Fase 0, Ciclo 21)
 
+> **Instantánea al 2026-10-05** (aviso añadido en el Ciclo 22, 2026-11-27). Describe el estado de esa
+> fecha, no el vigente: el estado de cada hallazgo y de cada pendiente está en
+> `docs/HISTORIAL-AUDITORIAS.md` (sección «Ciclo 21» y posteriores) y en `docs/CHANGELOG.md`.
+
 Fuente: `docs/HISTORIAL-AUDITORIAS.md` (H = línea) y `docs/CHANGELOG.md` desde 2026-08-15 (CL = línea). Subagente, 2026-10-01. Sirve para NO repetir lo cerrado y para detectar regresiones.
 
 ## Avisos transversales

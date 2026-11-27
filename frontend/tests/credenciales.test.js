@@ -119,22 +119,69 @@ describe('hashToken', () => {
 // insertándola — cada entrega fallaba con error_guardando. Inspecciona el
 // código fuente sin ejecutar nada (sin red, sin BD, sin secrets reales) para
 // que este bug no pueda reintroducirse en silencio.
+//
+// La guarda detecta una PROPIEDAD llamada `token` del objeto insertado, escrita
+// de cualquier forma: abreviada (`token,` o `token` como última), `token: x`,
+// `'token': x`, `"token": x` o `['token']: x`. Una propiedad ajena cuyo VALOR
+// sea la variable `token` (`token_hash: await hashToken(token)`) no cuenta.
+const CLAVE_TOKEN = /(?:^|[{,])\s*(?:token|'token'|"token"|\[\s*['"]token['"]\s*\])\s*(?::|,|$)/m;
+const INSERT_ENTREGAS = /\.from\(\s*['"]entregas['"]\s*\)\s*\.insert\(/g;
+
+function bloquesInsertEntregas(texto) {
+  return [...texto.matchAll(/\.from\(\s*['"]entregas['"]\s*\)\s*\.insert\(\s*\[\s*\{([\s\S]*?)\}\s*\]\s*\)/g)].map((m) => m[1]);
+}
+
+describe('guarda de la columna `token` (verifica que detecta el defecto)', () => {
+  const ofensivos = {
+    'abreviada con coma': "created_by: user.id,\n      token,\n      expires_at: x,",
+    'abreviada como última propiedad': 'empleado_id: id,\n      token\n',
+    'con valor': 'token: token,\n      token_hash: h,',
+    'con valor y espacios': 'token   : crypto.randomUUID(),',
+    'con comillas simples': "'token': token,",
+    'con comillas dobles': '"token": token,',
+    'con corchetes': "['token']: token,",
+    'en la misma línea que otra propiedad': 'empleado_id: id, token: token,',
+  };
+  for (const [nombre, snippet] of Object.entries(ofensivos)) {
+    it(`detecta \`token\` ${nombre}`, () => {
+      expect(snippet).toMatch(CLAVE_TOKEN);
+    });
+  }
+
+  it('no se dispara con token_hash ni con la variable `token` como valor', () => {
+    const limpio = 'token_hash: await hashToken(token),\n      empleado_id: empleadoId,\n      created_by: token,';
+    expect(limpio).not.toMatch(CLAVE_TOKEN);
+  });
+
+  it('un INSERT sintético con la propiedad `token` falla la guarda completa', () => {
+    const sintetico = "await admin.database.from('entregas').insert([{ token: token, token_hash: h }]).select('id')";
+    const bloques = bloquesInsertEntregas(sintetico);
+    expect(bloques).toHaveLength(1);
+    expect(bloques[0]).toMatch(CLAVE_TOKEN);
+  });
+});
+
 describe('entregaCrear no persiste token en claro (regresión P0 2026-08-19)', () => {
   const fuente = readFileSync(
     fileURLToPath(new URL('../../functions/dist/credenciales.ts', import.meta.url)),
     'utf8',
   );
-  const bloque = fuente.match(/\.from\('entregas'\)\.insert\(\[\{([\s\S]*?)\}\]\)/);
+  const bloques = bloquesInsertEntregas(fuente);
+  const bloque = bloques[0] ?? '';
 
   it('el INSERT en entregas existe y es único en el archivo', () => {
-    expect(bloque).not.toBeNull();
+    // Cuenta TODOS los `.from('entregas').insert(` (sea cual sea la forma del
+    // argumento) y exige que haya exactamente uno, y que sea el analizado.
+    expect(fuente.match(INSERT_ENTREGAS) ?? []).toHaveLength(1);
+    expect(bloques).toHaveLength(1);
   });
 
   it('no incluye el campo `token` en claro (columna retirada por la migración 067)', () => {
-    expect(bloque[1]).not.toMatch(/^\s*token\s*,/m);
+    expect(bloque).not.toBe('');
+    expect(bloque).not.toMatch(CLAVE_TOKEN);
   });
 
   it('sí incluye `token_hash` (única fuente de verdad en BD desde la migración 066/067)', () => {
-    expect(bloque[1]).toMatch(/token_hash\s*:/);
+    expect(bloque).toMatch(/token_hash\s*:/);
   });
 });

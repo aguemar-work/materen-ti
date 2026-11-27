@@ -17,7 +17,7 @@ let secuencia = 0;
 const idNuevo = () => `maq-kb-${Date.now().toString(36)}-${(secuencia += 1)}`;
 const ahora = () => new Date().toISOString();
 
-// Quién actúa: el JEFE ficticio, o Diego Huamán (ASISTENTE) con ?maqueta=asistente.
+// Quién actúa: el JEFE ficticio, o Asistente Demo (ASISTENTE) con ?maqueta=asistente.
 // datos.js lo fija al importar (este archivo no puede importar datos.js).
 let actor = { id: 'u-jefe', esJefe: true };
 export function definirActorKb(nuevo) {

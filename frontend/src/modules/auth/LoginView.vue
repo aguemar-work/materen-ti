@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../../stores/auth.js';
+import { traducirErrorDb } from '../../api/erroresDb.js';
 import AppPortal from '../../components/ui/AppPortal.vue';
 import AppButton from '../../components/ui/AppButton.vue';
 import { useCampoAccesible } from '../../composables/useCampoAccesible.js';
@@ -22,7 +23,9 @@ const verPassword = ref(false);
 watch(password, (v) => {
   if (!v) verPassword.value = false;
 });
-const error = ref('');
+// Si la sesión del SDK sigue viva pero no se pudo consultar el staff (red,
+// servidor), cargarSesion no la cierra: acá se explica por qué se llegó al login.
+const error = ref(auth.errorSesion || '');
 const aviso = ref('');
 const procesando = ref(false);
 
@@ -75,7 +78,7 @@ async function onSubmit() {
     await auth.login(email.value, password.value);
     await router.push('/dashboard');
   } catch (e) {
-    error.value = e?.message || 'No se pudo iniciar sesión';
+    error.value = traducirErrorDb(e, { porDefecto: 'No se pudo iniciar sesión' }).mensaje;
   }
 }
 
@@ -88,7 +91,7 @@ async function onSolicitarCodigo() {
     irA('reset-codigo');
     if (reenvio) aviso.value = 'Código reenviado.';
   } catch (e) {
-    error.value = e?.message || 'No se pudo enviar el código';
+    error.value = traducirErrorDb(e, { porDefecto: 'No se pudo enviar el código' }).mensaje;
   } finally {
     procesando.value = false;
   }
@@ -120,7 +123,7 @@ async function onCambiarPassword() {
     volverAlLogin();
     aviso.value = 'Contraseña actualizada. Ya puede iniciar sesión.';
   } catch (e) {
-    error.value = e?.message || 'No se pudo cambiar la contraseña';
+    error.value = traducirErrorDb(e, { porDefecto: 'No se pudo cambiar la contraseña' }).mensaje;
   } finally {
     procesando.value = false;
   }

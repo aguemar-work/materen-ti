@@ -1,7 +1,8 @@
-import { defineStore } from 'pinia';
+import { defineStore, getActivePinia } from 'pinia';
 import { getClient } from '../api/insforge.js';
 import { staffModulosApi } from '../api/domains/staffModulos.js';
 import { staffPermisosApi } from '../api/domains/staffPermisos.js';
+import { traducirErrorDb } from '../api/erroresDb.js';
 
 async function cargarStaff(userId) {
   const { data, error } = await getClient().database
@@ -35,6 +36,24 @@ async function cargarPermisos(userId) {
   }
 }
 
+// Al cerrar sesión se descarta el estado de los demás stores: si no, la
+// persona siguiente en el mismo navegador vería listados y fichas de la
+// anterior hasta la primera recarga. Los stores de opciones se reinician con
+// `$reset()`; los de setup (p. ej. dashboard) exponen `reiniciar()`.
+export function reiniciarStores() {
+  const stores = getActivePinia()?._s;
+  if (!stores) return;
+  for (const store of stores.values()) {
+    if (store.$id === 'auth') continue;
+    try {
+      if (typeof store.reiniciar === 'function') store.reiniciar();
+      else store.$reset();
+    } catch {
+      // store de setup sin reinicio: no hay nada que descartar
+    }
+  }
+}
+
 // El SDK expone error.error (código, ej. "AUTH_INVALID_CREDENTIALS") y
 // error.message (texto del backend, en inglés) — mismo patrón de mapa que
 // api/passwords.js#mensajeError, para no dejar pasar el mensaje crudo del
@@ -58,6 +77,9 @@ export const useAuthStore = defineStore('auth', {
     permisos: [],
     cargando: false,
     sesionCargada: false,
+    // Aviso cuando la sesión es válida pero no se pudo consultar el staff
+    // (red caída, error del servidor): la sesión NO se cierra, se avisa.
+    errorSesion: null,
   }),
 
   getters: {
@@ -88,9 +110,10 @@ export const useAuthStore = defineStore('auth', {
         const staff = await cargarStaff(data.user.id);
         if (!staff || staff.activo === false) {
           await getClient().auth.signOut();
-          throw new Error('Tu cuenta está pendiente de activación. Contacta al administrador.');
+          throw new Error('Su cuenta está pendiente de activación. Contacte al administrador.');
         }
 
+        this.errorSesion = null;
         this.user = data.user;
         this.rol = staff.rol;
         this.nombre = staff.nombre;
@@ -108,6 +131,8 @@ export const useAuthStore = defineStore('auth', {
       this.nombre = null;
       this.modulosVisibles = [];
       this.permisos = [];
+      this.errorSesion = null;
+      reiniciarStores();
     },
 
     // Flujo de reestablecer contraseña (método "code"):
@@ -150,12 +175,26 @@ export const useAuthStore = defineStore('auth', {
           return;
         }
 
-        // Sesión válida pero staff inactivo/eliminado, o la consulta falla
-        // porque el token venció y no hubo refresh posible → cerrar sesión.
+        // La sesión se cierra solo si el staff no existe o está inactivo (o el
+        // token venció sin refresh posible). Ante un fallo de red o del
+        // servidor la consulta no prueba nada: se conserva la sesión del SDK
+        // y se deja un aviso (`errorSesion`) en vez de expulsar a la persona.
         let staff;
         try {
           staff = await cargarStaff(data.user.id);
-        } catch {
+        } catch (e) {
+          const t = traducirErrorDb(e);
+          if (t.tipo !== 'sesion') {
+            this.errorSesion = t.mensaje;
+            // Ya había sesión cargada de esta misma persona: se conserva tal cual.
+            if (this.user?.id === data.user.id) return;
+            this.user = null;
+            this.rol = null;
+            this.nombre = null;
+            this.modulosVisibles = [];
+            this.permisos = [];
+            return;
+          }
           staff = null;
         }
         if (!staff || staff.activo === false) {
@@ -167,6 +206,7 @@ export const useAuthStore = defineStore('auth', {
           this.permisos = [];
           return;
         }
+        this.errorSesion = null;
 
         this.user = data.user;
         this.rol = staff.rol;

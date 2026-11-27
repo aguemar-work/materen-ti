@@ -21,6 +21,7 @@ const store = useAreasObrasStore();
 
 const {
   lista, cargando, guardando, mostrarForm, editar, form, errorForm, modalForm,
+  confirmarCierre, cancelar, confirmarDescarte, dialogoDescarte, descartarCambios,
   porEliminar, eliminando, dialogoEliminar,
   abrirNueva, abrirEditar, guardar, confirmarEliminar,
   columna, direccion, ordenarPor, paginaActual, listaPaginada, totalItems, tamPagina, cambiarTamPagina,
@@ -155,6 +156,7 @@ const infoErrorForm = infoNotificacion('error');
     <AppDialog
       v-if="mostrarForm"
       ref="modalForm"
+      :confirmar-cierre="confirmarCierre"
       :titulo="editar ? 'Editar área/obra' : 'Nueva área/obra'"
       size="sm"
       @cerrado="mostrarForm = false"
@@ -198,10 +200,23 @@ const infoErrorForm = infoNotificacion('error');
         </div>
       </form>
       <template #acciones>
-        <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="modalForm?.cerrar()" />
+        <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="cancelar" />
         <AppButton type="submit" form="ao-form" :label="guardando ? 'Guardando...' : 'Guardar'" :loading="guardando" />
       </template>
     </AppDialog>
+
+    <!-- Descartar cambios sin guardar (Escape, clic fuera, la X o Cancelar) -->
+    <ConfirmDialog
+      v-if="confirmarDescarte"
+      ref="dialogoDescarte"
+      destructivo
+      titulo="Cambios sin guardar"
+      mensaje="Hay cambios sin guardar. ¿Desea continuar?"
+      confirmar-label="Descartar y salir"
+      cancelar-label="Seguir editando"
+      @cerrado="confirmarDescarte = false"
+      @confirm="descartarCambios"
+    />
 
     <!-- Confirmación destructiva (ConfirmDialog compartido, tier base) -->
     <ConfirmDialog

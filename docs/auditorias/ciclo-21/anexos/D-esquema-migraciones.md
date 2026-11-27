@@ -1,5 +1,9 @@
 # Anexo D — Esquema `public` reconstruido desde `migrations/001…089` y contrastado con la base real (Fase 0, Ciclo 21)
 
+> **Instantánea al 2026-10-05** (aviso añadido en el Ciclo 22, 2026-11-27). Describe el estado de esa
+> fecha, no el vigente: el estado de cada hallazgo y de cada pendiente está en
+> `docs/HISTORIAL-AUDITORIAS.md` (sección «Ciclo 21» y posteriores) y en `docs/CHANGELOG.md`.
+
 Fuente: lectura de las 88 migraciones + `rollback/075` (subagente, 2026-10-01) y consulta en vivo de `pg_class`, `pg_policies`, `pg_trigger`, `pg_proc`, `information_schema`, `pg_indexes`, `pg_constraint` (auditor, 2026-10-01). Donde la base real difiere de la reconstrucción se indica. [Verificado] = leído en SQL o en el catálogo; [Inferido] = deducción.
 
 ## 0. Cifras en vivo (producción, 2026-10-01) [Verificado]
