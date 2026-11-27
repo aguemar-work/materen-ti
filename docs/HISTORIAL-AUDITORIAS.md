@@ -1805,48 +1805,48 @@ a propósito (decisión del dueño, 2026-10-22).
 Revisión de solo lectura de todo el repositorio (documentación, historial, diseño, CI y scripts, edge functions,
 `frontend/src`, módulos, migraciones y pruebas). El plan completo, con su evidencia (C = confirmado en el
 código; R = reportado y coherente, sin reverificar línea por línea), las decisiones del dueño (D1–D5) y el orden
-de despliegue, está en `docs/auditorias/ciclo-22/PLAN-DE-MEJORA.md`. Este cuadro solo sigue el **estado**: «Hecho en la rama» significa
-escrito y probado en local (suite del frontend, `test:sql-local`, `test:scripts`), **sin comitear, mergear ni
-desplegar**; ningún ítem pasa a «Cerrado» hasta que su commit exista en `main` y, si toca producción, se haya
-desplegado con `scripts/deploy.mjs` (invariante 12). La Fase 4 (documentación) se aplicó en la rama `ciclo-22/mejoras`; sus
+de despliegue, está en `docs/auditorias/ciclo-22/PLAN-DE-MEJORA.md`. Este cuadro solo sigue el **estado**: «Hecho en `main`» significa
+mergeado y probado en local (suite del frontend, `test:sql-local`, `test:scripts`); «Cerrado» exige además, si toca
+producción, haberse desplegado con `scripts/deploy.mjs` (invariante 12). El 2026-11-27 se aplicó la migración 123 y se
+desplegó la function `tickets`; `npm run verify:db` da 0 diferencias tras regenerar el snapshot. La Fase 4 (documentación) se aplicó en la rama `ciclo-22/mejoras`; sus
 correcciones puntuales no tienen ID propio y quedan registradas en `docs/CHANGELOG.md`.
 
 **Contacto con producción durante el Ciclo 22 (2026-11-27).** Por un descuido se ejecutó `node scripts/test-db.mjs`, que corre
 `tests/db/triggers.test.sql` contra el proyecto vinculado (cada bloque se revierte); se detuvo antes de terminar. Se verificó después con
 `select` de solo lectura: 0 filas `__TEST_CI__`/`__TESTCI`/`__test_ci_` (empresas, tickets, cuentas, plataformas, `auth.users`), la
 secuencia `ticket_codigo_seq` en 532 igual al máximo código en la tabla (no se consumió ningún `TCK-00XX`) y la migración 123 sin aplicar
-(sin `cuentas_url_http` ni fila en `schema_migrations`). No quedó nada que limpiar.
+(sin `cuentas_url_http` ni fila en `schema_migrations`; se aplicó después, ver el cuadro). No quedó nada que limpiar.
 
 | ID | Hallazgo | Estado |
 |---|---|---|
-| S1 | La búsqueda pública por DNI devuelve el token de seguimiento de cada ticket | **Hecho en la rama `ciclo-22/mejoras`** (function `tickets` sin `token` + vista sin enlace); sin desplegar |
-| S2 | `cuentas.url` sin validar se pinta en `href`/`window.open` (`javascript:`) | **Hecho en la rama** (helper `core/url-segura.js`, formularios y render; CHECK en la 123 sin aplicar) |
-| S3 | El job `deploy-manual` de `ci.yml` despliega desde cualquier ref, sin aprobación | **Hecho en la rama** (job `deploy-manual` retirado) |
-| S4 | La CSP `img-src` no incluye el host de storage de las fotos y capturas | **Hecho en la rama** (host de storage en `img-src` de los dos `vercel.json`); no verificado en el navegador |
-| S5 | INSERT de `kb_articulos` sin restringir `estado` (un staff con módulo publica directo) | **Hecho en la rama** (migración 123 sin aplicar) |
+| S1 | La búsqueda pública por DNI devuelve el token de seguimiento de cada ticket | **Cerrado (2026-11-27)**: function `tickets` sin `token` desplegada (sha256 `708a75a6f836…`, commit `2d4774670`) y vista sin enlace en `main` |
+| S2 | `cuentas.url` sin validar se pinta en `href`/`window.open` (`javascript:`) | **Cerrado en código y base (2026-11-27)**: helper `core/url-segura.js`, formularios y render en `main`; CHECK `cuentas_url_http` aplicado con la 123 (queda `NOT VALID`: falta `validate constraint`, 0 filas lo incumplen) |
+| S3 | El job `deploy-manual` de `ci.yml` despliega desde cualquier ref, sin aprobación | **Hecho en `main`** (job `deploy-manual` retirado) |
+| S4 | La CSP `img-src` no incluye el host de storage de las fotos y capturas | **Hecho en `main`** (host de storage en `img-src` de los dos `vercel.json`); no verificado en el navegador |
+| S5 | INSERT de `kb_articulos` sin restringir `estado` (un staff con módulo publica directo) | **Cerrado (2026-11-27)**: migración 123 aplicada y verificada en producción |
 | S6 | El bucket `tickets-adjuntos` sigue público | Propuesto (paso manual del panel; sin ejecutar) |
-| S7 | El trigger de la 061 bloquea cambios de `rol`/`activo` también sin sesión (comando de emergencia) | **Hecho en la rama** (migración 123 sin aplicar) |
-| F1 | Tuteo en el mensaje de cuenta pendiente del login | **Hecho en la rama** |
-| F2 | `cargarSesion` cierra la sesión ante cualquier error, incluida la red | **Hecho en la rama** |
-| F3 | Contraseña en `type="text"` sin máscara en formularios de cuenta | **Hecho en la rama** (`CuentaForm` y `TraspasarCuentaDialog`) |
-| F4 | Errores crudos (`e.message`, a veces en inglés) en páginas públicas y stores | **Hecho en la rama (parcial)**: faltan `useTicketDetalleLogica`, `EncuestaDetalleView` y otros `e?.message` menores |
-| F5 | Fichas que pueden mostrar el registro anterior al navegar rápido | **Hecho en la rama** |
-| F6 | «Cargar más» puede quedar deshabilitado hasta recargar | **Hecho en la rama** |
-| F7 | Formularios de catálogo que descartan lo escrito con Escape o clic fuera | **Hecho en la rama** |
-| F8 | Filtros «Con personas» / «En ubicaciones» de Equipos sin `!inner` | **Hecho en la rama**; no probado contra la API real |
+| S7 | El trigger de la 061 bloquea cambios de `rol`/`activo` también sin sesión (comando de emergencia) | **Cerrado (2026-11-27)**: migración 123 aplicada y verificada en producción |
+| F1 | Tuteo en el mensaje de cuenta pendiente del login | **Hecho en `main`** |
+| F2 | `cargarSesion` cierra la sesión ante cualquier error, incluida la red | **Hecho en `main`** |
+| F3 | Contraseña en `type="text"` sin máscara en formularios de cuenta | **Hecho en `main`** (`CuentaForm` y `TraspasarCuentaDialog`) |
+| F4 | Errores crudos (`e.message`, a veces en inglés) en páginas públicas y stores | **Hecho en `main` (parcial)**: faltan `useTicketDetalleLogica`, `EncuestaDetalleView` y otros `e?.message` menores |
+| F5 | Fichas que pueden mostrar el registro anterior al navegar rápido | **Hecho en `main`** |
+| F6 | «Cargar más» puede quedar deshabilitado hasta recargar | **Hecho en `main`** |
+| F7 | Formularios de catálogo que descartan lo escrito con Escape o clic fuera | **Hecho en `main`** |
+| F8 | Filtros «Con personas» / «En ubicaciones» de Equipos sin `!inner` | **Hecho en `main`**; no probado contra la API real |
 | F9 | Reemplazo de accesorios no atómico | Propuesto: necesita una RPC (migración) tras la decisión D2 |
-| F10 | CSV sin neutralizar fórmulas | **Hecho en la rama** |
-| F11 | Promesas sin `catch` y suscripción realtime que no se deshace | **Hecho en la rama** |
-| F12 | Helpers duplicados o muertos (`enmascararDni`, `esc()`) | **Hecho en la rama** |
+| F10 | CSV sin neutralizar fórmulas | **Hecho en `main`** |
+| F11 | Promesas sin `catch` y suscripción realtime que no se deshace | **Hecho en `main`** |
+| F12 | Helpers duplicados o muertos (`enmascararDni`, `esc()`) | **Hecho en `main`** |
 | F13 | `ConfirmDialog` importa `primevue/dialog` directo | **Documentado** como segunda excepción en `frontend/AGENTS.md` |
-| F14 | Menores (`revokeObjectURL`, `opener`, toast de error, títulos en blanco, caché de equipos, logout) | **Hecho en la rama** |
-| F15 | La maqueta usa un nombre y un correo que parecen de una persona real | **Hecho en la rama** |
-| T1 | Nada prueba la invariante 1 (`handle_new_staff_user`) | **Hecho en la rama** (bloque 123a de `tests/db/triggers.test.sql`) |
-| T2 | La guarda del P0 de 2026-08-19 solo detecta `token,` abreviado | **Hecho en la rama** |
-| T3 | El helper de autorización cuenta una lectura vacía como rechazo | **Hecho en la rama** |
-| T4 | Rechazos afirmados sin código ni mensaje | **Hecho en la rama** |
-| T5 | Sin pruebas de `useFiltrosUrl` ni de `api/passwords.js` | **Hecho en la rama** |
-| T6 | CI no corre `test:scripts` ni `test:sql-local` | **Hecho en la rama** (job `scripts-y-migraciones`) |
-| T7 | `healthcheck.yml` no hace ping a `portal` | **Hecho en la rama** |
+| F14 | Menores (`revokeObjectURL`, `opener`, toast de error, títulos en blanco, caché de equipos, logout) | **Hecho en `main`** |
+| F15 | La maqueta usa un nombre y un correo que parecen de una persona real | **Hecho en `main`** |
+| T1 | Nada prueba la invariante 1 (`handle_new_staff_user`) | **Hecho en `main`** (bloque 123a de `tests/db/triggers.test.sql`) |
+| T2 | La guarda del P0 de 2026-08-19 solo detecta `token,` abreviado | **Hecho en `main`** |
+| T3 | El helper de autorización cuenta una lectura vacía como rechazo | **Hecho en `main`** |
+| T4 | Rechazos afirmados sin código ni mensaje | **Hecho en `main`** |
+| T5 | Sin pruebas de `useFiltrosUrl` ni de `api/passwords.js` | **Hecho en `main`** |
+| T6 | CI no corre `test:scripts` ni `test:sql-local` | **Hecho en `main`** (job `scripts-y-migraciones`) |
+| T7 | `healthcheck.yml` no hace ping a `portal` | **Hecho en `main`** |
 | T8 | `npx @insforge/cli` sin versión fija en CI y scripts | Propuesto: falta elegir una versión del CLI probada con el flujo de despliegue |
-| T9 | Entradas heredadas de `ActividadView.vue` en la línea base de `patrones-ui` | **Hecho en la rama** (la línea base solo se encogió) |
+| T9 | Entradas heredadas de `ActividadView.vue` en la línea base de `patrones-ui` | **Hecho en `main`** (la línea base solo se encogió) |

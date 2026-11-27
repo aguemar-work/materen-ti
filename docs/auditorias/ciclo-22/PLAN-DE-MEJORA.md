@@ -1,8 +1,6 @@
 # Plan de mejora — Ciclo 22 (revisión integral, 2026-11-27)
 
-> **Estado (2026-11-27): ejecutado en la rama `ciclo-22/mejoras`, sin comitear, mergear ni desplegar.** Las decisiones D1-D4 se tomaron con la recomendación de la tabla; D5 queda del dueño. Quedan fuera T8, F9 y S6, y todo lo que toca producción (aplicar la 123, desplegar `tickets`, bucket, `npm run snapshot`). Cada ítem cambia de estado en
-> `docs/HISTORIAL-AUDITORIAS.md` (sección «Ciclo 22») cuando su commit exista en `main` y, si toca
-> producción, cuando se haya desplegado con `scripts/deploy.mjs` (invariante 12).
+> **Estado (2026-11-27): ejecutado e integrado en `main`; migración 123 aplicada y function `tickets` desplegada en producción.** Las decisiones D1-D4 se tomaron con la recomendación de la tabla; D5 queda del dueño. Quedan fuera T8, F9 y S6, la validación del CHECK `cuentas_url_http` y el bucket `tickets-adjuntos` (paso del panel).
 
 ## Alcance y método
 
