@@ -14,6 +14,10 @@ código durante la redacción de este plan; **R** reportado por el Ciclo 22, sin
 vivos que se siguen atendiendo y calificando, pero no llegan tickets ni tokens nuevos. Eso baja la urgencia de H1 y
 sube la de V1 (lo que no se ha comprobado nunca).
 
+**Resultado de V1 (2026-11-27, leído por la API pública de GitHub):** CI en `main` lleva en rojo desde antes del
+Ciclo 22: ninguna de las últimas 60 corridas (desde 2026-10-20) terminó en verde. Por eso este plan abre con un PR
+«CI verde» (§2b) antes que cualquier endurecimiento.
+
 ## 1. Decisiones del dueño (antes de ejecutar)
 
 | ID | Pregunta | Opciones | Recomendación |
@@ -24,18 +28,43 @@ sube la de V1 (lo que no se ha comprobado nunca).
 | D4 | CORS admite `localhost` en producción | **A)** quitarlo y abrirlo solo por un secret (`CORS_ORIGENES_EXTRA`) · **B)** dejarlo | **A**, siempre que desarrollo local no dependa de él contra la base real (confirmar con el dueño cómo se desarrolla hoy) |
 | D5 | Fijar la versión de `@insforge/cli` (T8 del Ciclo 22) | qué versión | La que usó el despliegue de hoy; confirmarla con `npx @insforge/cli --version` |
 | D6 | URL de producción de Vercel en `README.md` (D5 del Ciclo 22) | mantener · placeholder | Del dueño; no es un secreto |
-| D7 | Protección de `main`: hoy todo push entra «saltando» las reglas | **A)** quitar el bypass al dueño · **B)** mantenerlo y asumir que CI no bloquea | **A** si se quiere que CI sea un gate real; si no, documentar en `CONTRIBUTING.md` que lo es solo por disciplina |
+| D7 | Protección de `main`: hoy todo push entra «saltando» las reglas | **A)** quitar el bypass al dueño · **B)** mantenerlo y asumir que CI no bloquea | **A** si se quiere que CI sea un gate real, pero **solo después del PR «CI verde»** (con CI rojo, A bloquearía todo); si no, documentar en `CONTRIBUTING.md` que lo es solo por disciplina |
+| D8 | ¿Debe CI ejecutar `scripts/test-db.mjs` contra **producción** en cada push y cada día? (hoy se cuelga y lo cancela GitHub) | **A)** quitarlo de CI y dejarlo como paso manual antes de cada migración (`test:sql-local` ya cubre el SQL en memoria) · **B)** moverlo a un branch de InsForge · **C)** arreglar el cuelgue y mantenerlo contra producción | **A** o **B**: un test que escribe en producción (aunque revierta) y se corta a mitad cada día es el peor de los tres mundos. Decidir tras C1 |
 
 ## 2. Fase 0 — Verificar lo que nunca se comprobó (sin tocar código)
 
 | ID | Qué | Cómo | Criterio de cierre |
 |---|---|---|---|
-| V1 | **Resultado de CI en GitHub** (se hicieron ocho pushes sin leerlo; el job `scripts-y-migraciones` nunca corrió en el runner) | Pestaña Actions del último commit de `main` (el entorno no tiene `gh`; si se instala, `gh run list --branch main`) | Todos los jobs en verde. Si algo falla, **eso es el primer PR del ciclo**, antes que cualquier H |
+| V1 | **Resultado de CI en GitHub** ✅ **hecho** | API pública: `curl https://api.github.com/repos/aguemar-work/materen-ti/actions/runs?branch=main` (el repositorio es público; sin `gh`) | Resultado: rojo continuo desde 2026-10-20. Pasa el trabajo a §2b |
 | V2 | **CSP (S4)** en navegador real | Abrir un equipo con fotos y un ticket con captura en producción; consola sin violaciones de `img-src` | Fotos y capturas se ven; sin errores de CSP |
 | V3 | **Filtros `!inner` de Equipos (F8)** | Probar «Con personas» y «En ubicaciones» en producción: la lista no debe incluir equipos sin asignación | Resultado correcto o corrección con `!inner` |
 | V4 | **Pruebas de integración omitidas** | Revisar en el log del job `test-integration` que corren de verdad (los 33 omitidos locales son por secrets) | 0 omitidas en CI |
 | V5 | **Quién llama a `encrypt`** | `Grep` de `'encrypt'` en `frontend/src/api` y módulos; listar pantalla y permiso | Tabla pantalla → permiso, insumo de D3 |
 | V6 | Sesión de InsForge abierta en el navegador integrado | Cerrarla (o «Borrar datos de sitio») | Sin sesión |
+
+## 2b. PR «CI verde» (primer PR del ciclo)
+
+**Estado medido (V1):** pasan `build-y-tests`, `lint-y-typecheck`, `drift-esquema` y `scripts-y-migraciones` (el job
+nuevo del Ciclo 22 ya corrió en el runner). Fallan `tests-db` y `test-integration`. Hasta que ambos estén verdes, CI no
+vale como gate y D7-A no es viable.
+
+| ID | Hallazgo | Ev. | Corrección |
+|---|---|---|---|
+| C1 | **`tests-db` se cuelga**: antes del Ciclo 22 corría hasta el tope de 6 h (361 min) y GitHub lo cancelaba; con `timeout-minutes: 15` ahora falla a los 15 min. El paso «Tests de triggers» nunca termina. Corre `scripts/test-db.mjs` contra **producción** | C (anotación: «exceeded the maximum execution time of 15m0s») / causa sin determinar | Diagnosticar, no adivinar: correr `node scripts/test-db.mjs` con un reloj y ver en qué bloque se detiene (hipótesis, sin probar: cada bloque pasa por `npx @insforge/cli` y la suite creció con el 123a; o un bloque espera un lock). Luego, según D8: quitarlo de CI, moverlo a un branch o arreglarlo. Si queda en CI, que imprima el bloque en curso para que el próximo cuelgue sea legible |
+| C2 | `autorizacion-roles.smoke`: «Email verification required» al iniciar sesión con la cuenta «ASISTENTE sin módulo, con credenciales.ver» | C | Verificar el correo de esa cuenta de CI (o crearla ya verificada vía el flujo de siembra); revisar las demás cuentas dedicadas con la misma prueba |
+| C3 | `cuentas-revocar-personal.smoke`: `empleados_dni_key` duplicado al crear el empleado de prueba: residuo de una corrida anterior en producción (o DNI fijo) | C (el error) / origen sin confirmar | `select` de solo lectura de los empleados de prueba; DNI único por corrida y limpieza en `finally`/`afterAll`; borrar el residuo solo con permiso explícito y dejarlo anotado en HISTORIAL |
+| C4 | `embeds.smoke`: llama a `insforgeApi.listPendientes` (ya no existe) y a `obtenerReporteTickets` sin `desde` (hoy obligatorio, `api/domains/reportes.js:30`) | C | Actualizar las dos pruebas a la API actual (la forma la fija `insforge-api-shape.test.js`) |
+| C5 | Las anotaciones sólo mostraron cuatro pruebas; puede haber más fallas detrás | R | Con C2-C4 resueltos, correr `npm run test:integration` local con los secrets y arreglar lo que quede; no declarar verde hasta ver la corrida en el runner |
+| C6 | **`AGENTS.md` y README afirman que P0-04 está resuelto y que las pruebas de integración «corren de verdad»**: corren y fallan siempre | C | Corregir el texto en el mismo PR (invariante 9); cuando C1-C5 estén verdes, decir la fecha del primer verde |
+| C7 | Ruido: cada día una corrida programada falla y avisa; aviso de Node 20 deprecado en `actions/checkout@v4` y `setup-node@v4` | C | Subir las dos actions a la versión vigente sobre Node 24; mantener el cron solo mientras sirva (revisar tras D8) |
+
+**Criterio de cierre:** tres corridas seguidas de `ci.yml` en verde en `main` (un push, una programada y otra más),
+leídas en la API pública o en Actions. Desde ese momento rige la regla: **se lee CI antes de cada deploy y de cada
+migración** (queda en `CONTRIBUTING.md`). Después se puede decidir D7.
+
+**Qué no se toca en este PR:** ninguna migración ni function; solo `.github/workflows`, `scripts/test-db.mjs` o su
+reemplazo, pruebas de `frontend/tests/integration/`, y la documentación citada. Producción solo por lecturas, salvo la
+verificación de la cuenta de CI (C2) y la limpieza del residuo (C3), que se piden aparte.
 
 ## 3. Fase 1 — Endurecimiento
 
@@ -66,9 +95,9 @@ luego real, luego `select`.
 
 ## 5. Orden
 
-1. **V1** primero y solo lectura. Si CI está rojo, un PR «CI verde» pasa delante de todo.
+1. ~~**V1**~~ hecho: CI está rojo. **PR «CI verde» (§2b)** pasa delante de todo, empezando por C1 (diagnóstico de `tests-db`).
 2. **V2-V6** en la misma sesión (son lecturas y clics).
-3. **Decisiones D1-D7** (pueden contestarse por lote).
+3. **Decisiones D1-D8** (pueden contestarse por lote; D8 después de C1).
 4. **PR H1+H3 (migración 124)** → aplicar → function `tickets` → verificar → H1 fase 2 (retirar `token`).
 5. **PR H2+H4** (functions): `build:functions`, commit de `dist/`, desplegar las afectadas una por una.
 6. **PR H5+H6+P3** (CI y pruebas).
@@ -81,8 +110,10 @@ Cada paso: rama desde `main`, PR, nada a producción sin su commit mergeado (inv
 
 `npm run lint` · `cd frontend && npm test` (0 fallas) · `cd frontend && npx vite build` · `node scripts/patrones-ui.mjs` ·
 `npm run typecheck:functions` y `check:functions` si toca `functions/` · `npm run test:sql-local`, `npm run snapshot` y
-`npm run verify:db` si toca migraciones. **Antes de cada deploy:** leer CI del commit mergeado (V1 deja de ser
-excepcional: pasa a ser parte del procedimiento).
+`npm run verify:db` si toca migraciones. **Antes de cada deploy:** leer CI del commit mergeado (sin `gh`:
+`curl https://api.github.com/repos/aguemar-work/materen-ti/actions/runs?branch=main&per_page=3`). Se vuelve regla al
+cerrar §2b; antes, CI rojo es el estado de partida y no distingue un cambio bueno de uno malo, así que cada PR del
+ciclo lleva además su verificación local completa.
 
 ## 7. Fuera de alcance
 
