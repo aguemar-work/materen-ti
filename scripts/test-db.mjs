@@ -29,6 +29,11 @@ const bloques = readFileSync(new URL('../tests/db/triggers.test.sql', import.met
       .trim(),
   );
 
+// Tope por bloque (Ciclo 23, C1). Sin él, un CLI que no autentica (C13-e: ignora
+// INSFORGE_ACCESS_TOKEN y cae a OAuth interactivo) espera sin límite, una vez por
+// cada bloque. Un bloque normal tarda segundos.
+const TIMEOUT_BLOQUE_MS = Number(process.env.TEST_DB_TIMEOUT_MS) || 120_000;
+
 function correrBloque(sql) {
   if (process.platform === 'win32') {
     // En Windows el SQL multilínea no sobrevive el quoting de cmd; se pasa
@@ -38,9 +43,10 @@ ${sql}
 '@`;
     return spawnSync('powershell.exe', ['-NoProfile', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], {
       encoding: 'utf8',
+      timeout: TIMEOUT_BLOQUE_MS,
     });
   }
-  return spawnSync('npx', ['@insforge/cli', 'db', 'query', '--', sql], { encoding: 'utf8' });
+  return spawnSync('npx', ['@insforge/cli', 'db', 'query', '--', sql], { encoding: 'utf8', timeout: TIMEOUT_BLOQUE_MS });
 }
 
 let huboFallo = false;
@@ -48,6 +54,16 @@ const detalles = [];
 
 for (const [i, sql] of bloques.entries()) {
   const r = correrBloque(sql);
+  if (r.error?.code === 'ETIMEDOUT') {
+    // No se sigue con los demás: el siguiente bloque esperaría lo mismo.
+    console.log(detalles.join('\n'));
+    console.error(
+      `\n✗ Bloque ${i + 1}/${bloques.length}: el CLI no respondió en ${TIMEOUT_BLOQUE_MS / 1000} s. ` +
+        'Casi siempre es una sesión sin iniciar (`npx @insforge/cli login`) o una carpeta sin enlazar ' +
+        '(INSFORGE_CLI_CWD), no un test lento. Se aborta: no se verificó nada más.',
+    );
+    process.exit(2);
+  }
   const salida = `${r.stdout || ''}\n${r.stderr || ''}`.trim();
   if (salida.includes('TESTS_OK')) {
     detalles.push(`✓ Bloque ${i + 1}/${bloques.length} OK`);

@@ -442,14 +442,14 @@ en rojo en este check** hasta completar los pasos siguientes.
 
 Mientras estos secrets no existan, `test-integration` falla en cada push/PR
 (a propósito). El job `resumen-verificacion` (mismo workflow) sigue
-consolidando en un solo lugar del resumen del run si `tests-db` corrió de
-verdad o solo pasó en verde sin verificar nada (ese job, aparte, mantiene el
-patrón de omitirse con `::warning::` si falta `INSFORGE_ACCESS_TOKEN` — no se
-tocó en este cambio), y el recordatorio semanal (`secrets-smoke-pendientes`,
-`on: schedule`) sigue fallando a propósito mientras los secrets no existan.
+consolidando en un solo lugar del resumen del run si el smoke corrió de verdad
+(los tests de triggers de BD, `scripts/test-db.mjs`, ya no corren en CI desde el
+Ciclo 23: el CLI no autentica en el runner; son un paso manual), y el
+recordatorio semanal (`secrets-smoke-pendientes`, `on: schedule`) sigue
+fallando a propósito mientras los secrets no existan.
 
 **Pendiente aparte, no cubierto por este cambio**: marcar `test-integration`
-(y `tests-db`, cuando corresponda) como *required status check* en la
+como *required status check* en la
 protección de la rama `main` (GitHub → Settings → Branches) — hoy `main` no
 tiene ninguna regla de protección configurada, así que aunque el job falle,
 nada impide mergear igual. Eso requiere una decisión y acción del usuario en

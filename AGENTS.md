@@ -256,7 +256,10 @@ URL real y el DSN de Sentry), `.insforge/project.json`, `frontend/dist/**`,
   secrets `VITE_INSFORGE_URL`, `VITE_INSFORGE_ANON_KEY`,
   `INSFORGE_TEST_STAFF_EMAIL/PASSWORD` (cuenta dedicada a CI). En CI, el job
   `test-integration` falla a propósito si falta alguno (P0-04, cerrado el 2026-09-26: hoy corren de verdad).
-- `node scripts/test-db.mjs`: invariantes de triggers (SQL con rollback).
+- `node scripts/test-db.mjs`: invariantes de triggers (SQL con rollback). **Corre contra producción y solo a mano**
+  (carpeta enlazada y `insforge login` hechos; escribe y revierte, las secuencias no se revierten): **no corre en CI**
+  desde el Ciclo 23 (el CLI no autentica en el runner, C13-e) y aborta si el CLI no responde en 120 s
+  (`TEST_DB_TIMEOUT_MS`). Antes de aplicar una migración: `test:sql-local` (en CI) más este script (manual).
 - Los discriminantes de autorización exigen un rechazo específico (SQLSTATE
   `42501`, `P0001` con el mensaje del guard, o el status HTTP real), nunca
   "hubo algún error"; sus mensajes nunca imprimen el payload.
