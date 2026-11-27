@@ -3,7 +3,7 @@
 # `incidente` (se abre o se actualiza el mismo, no uno por hora).
 #
 # Comprueba:
-#   1. `ping` de las 4 edge functions (acción pública, sin sesión y sin tocar la
+#   1. `ping` de las 5 edge functions (acción pública, sin sesión y sin tocar la
 #      base; existe en el código desde el Ciclo 21: si la function desplegada es
 #      anterior, el ping falla hasta el próximo deploy).
 #   2. (solo con INSFORGE_PROJECT_URL + INSFORGE_API_KEY) `select 1`, que el último
@@ -56,7 +56,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Ping de las 4 edge functions
+      - name: Ping de las 5 edge functions
         run: |
           : > fallos.txt
           base="${FUNCTIONS_URL:-}"
@@ -67,7 +67,7 @@ jobs:
             exit 0
           fi
           base="${base%/}"
-          for fn in credenciales tickets encuestas equipos-fotos; do
+          for fn in credenciales tickets encuestas equipos-fotos portal; do
             cabecera=()
             [ -n "$ANON_KEY" ] && cabecera=(-H "Authorization: Bearer $ANON_KEY")
             codigo="$(curl -sS -m 20 -o "ping-$fn.json" -w '%{http_code}' -X POST "$base/$fn" -H 'Content-Type: application/json' "${cabecera[@]}" -d '{"action":"ping"}' || true)"

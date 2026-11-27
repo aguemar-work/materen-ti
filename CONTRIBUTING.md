@@ -2,7 +2,7 @@
 
 Guía corta: cómo se estructuran los commits y los PR en este repo. No sustituye
 `AGENTS.md` (reglas del proyecto) ni `docs/PANORAMA-SISTEMA.md` (esquema y
-decisiones) — léelos primero si vas a tocar dominio, seguridad o esquema.
+decisiones) — léalos primero si va a tocar dominio, seguridad o esquema.
 
 ## Convención de commits
 
@@ -34,7 +34,7 @@ refactor(layout): dividir AppLayout.vue en AppSearch/AppNav/AppNotifications
 
 Esta es la regla que más se rompe, y la más importante. **Un commit debe
 poder describirse en una frase, y esa frase debe ser verdad para el 100% de
-los archivos que incluye.** Si necesitas la palabra "y" más de una vez para
+los archivos que incluye.** Si necesita la palabra "y" más de una vez para
 describir qué hizo el commit, probablemente son dos commits (o más).
 
 Un commit grande y variado no es "eficiente" — es un commit que nadie puede
@@ -69,7 +69,7 @@ varias sesiones en un solo commit al final del día. Por eso es la regla:
 no porque alguien lo haya hecho mal a propósito, sino porque es fácil que
 pase si no se cuida a propósito.
 
-Si estás trabajando en varias cosas a la vez, **commitea cada una por
+Si está trabajando en varias cosas a la vez, **comitee cada una por
 separado apenas esté lista**, aunque eso signifique varios commits chicos en
 vez de uno grande al final.
 
@@ -79,10 +79,20 @@ Ver `.github/pull_request_template.md` — se completa solo al abrir el PR,
 pero en resumen:
 
 - Documentación actualizada en el mismo cambio (regla de `AGENTS.md`): si
-  tocaste dominio, seguridad, esquema o UI, actualiza
-  `README.md`/`docs/PANORAMA-SISTEMA.md`/`docs/NOTAS-DISENO-ANTERIOR.md`
-  según corresponda, más una línea en `docs/CHANGELOG.md`.
-- `cd frontend && npm run build && npm test` en verde.
+  tocó dominio, seguridad, esquema o UI, actualice
+  `README.md`/`docs/PANORAMA-SISTEMA.md`/`docs/SISTEMA-DISENO.md` (sistema de
+  diseño vigente; `docs/NOTAS-DISENO-ANTERIOR.md` es histórico) según
+  corresponda, más una línea en `docs/CHANGELOG.md`.
+- Los gates de `AGENTS.md` (§Verificación) que apliquen, en verde:
+  - `npm run lint` (raíz) y `cd frontend && npm test` (0 fallas);
+  - `cd frontend && npx vite build`;
+  - `node scripts/patrones-ui.mjs` (raíz; la línea base solo puede encogerse);
+  - si hay una migración: `npm run test:sql-local` y, con el esquema cambiado,
+    `npm run snapshot` más `npm run verify:db` (0 diferencias);
+  - si toca `functions/`: `npm run build:functions` (commitear `functions/dist/`)
+    y `npm run typecheck:functions`.
 - Si el cambio toca esquema o una edge function, qué capa de deploy se ve
   afectada (frontend/Vercel, edge function, esquema de BD — son 3
-  independientes, ver `AGENTS.md`).
+  independientes, ver `AGENTS.md`). Migraciones y functions se despliegan
+  **después** del merge con `node scripts/deploy.mjs` (invariante 12: commit
+  antes que producción), nunca a mano ni desde una rama de trabajo.

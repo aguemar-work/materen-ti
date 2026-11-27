@@ -27,7 +27,7 @@
 //   crear          público o staff  → { codigo, token, vinculado } (CERRADA desde 2026-11-13: creacion_cerrada, ver la acción)
 //   seguimiento    público          → { codigo, titulo, descripcion, estado, cerradoPor, nivel, fechaEstimada, categoria, subcategoria, creado, actualizado, comentarios[], adjuntoUrl? }
 //   adjuntoStaff   staff            → { url, expiraSegundos } (URL firmada de la captura de un ticket)
-//   buscarPorDni   público          → { tickets[] } (activos y los resueltos por calificar; limitado por IP)
+//   buscarPorDni   público          → { tickets[] } sin token (activos y los resueltos por calificar; limitado por IP)
 //   encuestaEstado público          → { respondida } (para no mostrar el formulario tras refrescar)
 //   encuesta       público          → { ok, cerrado } (calificar valida la solución y cierra el ticket, 120)
 //   version        staff            → { funcion, sdkVersion, ultimaMigracion, ultimoDeploy }
@@ -792,6 +792,10 @@ async function manejar(req: Request, cors: Record<string, string>): Promise<Resp
   // la 120); nunca el resto del historial cerrado. Nunca revela si
   // el DNI corresponde o no a un empleado real. Limitado por IP para
   // frenar enumeración de DNIs (8 dígitos es poco espacio).
+  // Ciclo 22 (S1): NUNCA devuelve el `token` de seguimiento. El DNI es un dato
+  // que muchas personas conocen; con el token, la búsqueda abría la ficha
+  // ajena (comentarios y URL firmada de la captura). Quien perdió su enlace
+  // lo recupera por el portal del empleado o con TI.
   if (body.action === 'buscarPorDni') {
     const dni = soloDigitos(String(body.dni || ''));
     if (dni.length !== 8) return json({ ok: false, code: 'dni_invalido' });
@@ -835,14 +839,14 @@ async function manejar(req: Request, cors: Record<string, string>): Promise<Resp
 
     const { data: activos } = await admin.database
       .from('tickets')
-      .select('codigo, titulo, estado, created_at, token')
+      .select('codigo, titulo, estado, created_at')
       .eq('empleado_id', empleado.id)
       .in('estado', ['abierto', 'en_progreso', 'reabierto'])
       .order('created_at', { ascending: false });
 
     const { data: cerrados } = await admin.database
       .from('tickets')
-      .select('id, codigo, titulo, estado, created_at, token')
+      .select('id, codigo, titulo, estado, created_at')
       .eq('empleado_id', empleado.id)
       .in('estado', ['resuelto', 'cerrado'])
       .order('created_at', { ascending: false });
@@ -863,11 +867,11 @@ async function manejar(req: Request, cors: Record<string, string>): Promise<Resp
 
     const tickets = [
       ...(activos || []).map((t) => ({
-        codigo: t.codigo, titulo: t.titulo, estado: t.estado, creado: t.created_at, token: t.token,
+        codigo: t.codigo, titulo: t.titulo, estado: t.estado, creado: t.created_at,
         encuestaPendiente: false,
       })),
       ...pendientesEncuesta.map((t) => ({
-        codigo: t.codigo, titulo: t.titulo, estado: t.estado, creado: t.created_at, token: t.token,
+        codigo: t.codigo, titulo: t.titulo, estado: t.estado, creado: t.created_at,
         encuestaPendiente: true,
       })),
     ];

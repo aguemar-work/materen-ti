@@ -12,6 +12,7 @@ import AppButton from '../../components/ui/AppButton.vue';
 import BuscadorCombo from '../../components/shared/BuscadorCombo.vue';
 import { useCampoAccesible } from '../../composables/useCampoAccesible.js';
 import { infoNotificacion } from '../../core/notificacionInfo.js';
+import { errorUrlAcceso } from '../../core/url-segura.js';
 
 const props = defineProps({
   cuenta: { type: Object, default: null },
@@ -31,6 +32,7 @@ const plataformas = ref([]);
 const cargandoPlataformas = ref(false);
 const guardando = ref(false);
 const error = ref('');
+const passwordVisible = ref(false);
 
 const modoCompartido = ref(false);
 const correosCompartidos = ref([]);
@@ -117,6 +119,7 @@ async function activarModoCompartido() {
 // cierra directo.
 function generar() {
   form.value.password = generarPassword();
+  passwordVisible.value = true;
 }
 
 async function copiarGenerada() {
@@ -130,6 +133,13 @@ async function copiarGenerada() {
 
 async function guardar() {
   error.value = '';
+  // Ciclo 22 (S2): solo http/https; la base lo exige con un CHECK (123).
+  const errorUrl = modoCompartido.value ? '' : errorUrlAcceso(form.value.url);
+  if (errorUrl) {
+    error.value = errorUrl;
+    return;
+  }
+  if (!modoCompartido.value) form.value.url = (form.value.url || '').trim();
   guardando.value = true;
   try {
     if (modoCompartido.value) {
@@ -281,7 +291,7 @@ async function guardar() {
             <input
               :id="campoPassword.id"
               v-model="form.password"
-              type="text"
+              :type="passwordVisible ? 'text' : 'password'"
               class="campo__control font-mono"
               autocomplete="new-password"
               :placeholder="esEdicion ? 'Dejar vacío para mantener la actual' : ''"
@@ -291,6 +301,16 @@ async function guardar() {
             >
             <button class="icon-btn shrink-0" type="button" title="Generar contraseña" aria-label="Generar contraseña" :disabled="guardando" @click="generar">
               <i class="ti ti-refresh" aria-hidden="true"></i>
+            </button>
+            <button
+              class="icon-btn shrink-0"
+              type="button"
+              :title="passwordVisible ? 'Ocultar' : 'Mostrar'"
+              :aria-label="passwordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              :disabled="guardando"
+              @click="passwordVisible = !passwordVisible"
+            >
+              <i :class="passwordVisible ? 'ti ti-eye-off' : 'ti ti-eye'" aria-hidden="true"></i>
             </button>
             <button
               v-if="form.password"

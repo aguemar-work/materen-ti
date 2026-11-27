@@ -1,5 +1,13 @@
 # PLAN V2 — Materen Sistema TI · Módulo Tickets
 
+> **Estado (Ciclo 22, 2026-11-27): plan histórico, no vigente como instrucción de ejecución.**
+> Fue el documento de trabajo de la rama `v2/tickets-f1`; en `main` no existen las migraciones
+> 090–098 que reservaba. Lo que `main` sí tiene del módulo se hizo por otras vías: cierre según el
+> procedimiento de TI (migración 120), escalamiento por niveles (121), reportes (115, 117 y 118) y
+> las tareas programadas de autocierre y purga (`docs/CONTINUIDAD.md`). Para el estado vigente, ver
+> `AGENTS.md` (reglas de dominio) y `docs/HISTORIAL-AUDITORIAS.md`. Si se retoma algo de este plan,
+> numerar contra `origin/main` y releer `AGENTS.md` antes de tocar código.
+
 > Documento de ejecución para Claude Code. Léelo completo antes de tocar código.
 > Origen: auditoría UX/ITSM del módulo Tickets + decisiones de producto tomadas después.
 

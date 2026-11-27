@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { insforgeApi } from '../api/insforge.js';
+import { anotarErrorDb } from '../api/erroresDb.js';
 
 // Los 5 catálogos de Configuración (ubicaciones, áreas/obras, tipos de
 // equipo, categorías de ticket y servicios) comparten el mismo ciclo de vida:
@@ -28,8 +29,9 @@ function crearCatalogoStore(id, api) {
           const datos = await api.listar();
           this.lista = api.ordenar !== false ? ordenar(datos) : datos;
         } catch (e) {
-          this.error = e?.message || 'Error al cargar';
-          throw e;
+          const t = anotarErrorDb(e, { porDefecto: 'Error al cargar' });
+          this.error = t.message;
+          throw t;
         } finally {
           this.cargando = false;
         }

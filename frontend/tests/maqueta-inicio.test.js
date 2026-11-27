@@ -157,13 +157,13 @@ describe('maqueta — la RPC falla entera', () => {
 });
 
 describe('maqueta — ASISTENTE sin algunos módulos', () => {
-  it('la sesión es la de Diego Huamán y las secciones sin módulo llegan null (sin error)', async () => {
+  it('la sesión es la del asistente demo y las secciones sin módulo llegan null (sin error)', async () => {
     const cliente = await maquetaCon('asistente');
     const { data: sesion } = await cliente.auth.getCurrentUser();
     expect(sesion.user.id).toBe('u-asis-1');
     const { data } = await resumenDe(cliente);
     expect(data.errores).toEqual([]);
-    // Diego tiene tickets, empleados, correos, equipos y base de conocimiento.
+    // El asistente tiene tickets, empleados, correos, equipos y base de conocimiento.
     expect(data.licencias_por_vencer).toBeNull();
     expect(data.problemas).toBeNull();
     expect(data.kpis.licencias_por_vencer).toBeNull();
@@ -172,7 +172,7 @@ describe('maqueta — ASISTENTE sin algunos módulos', () => {
     expect(data.rotaciones_pendientes).not.toBeNull();
   });
 
-  it('"Mis tickets" son los de Diego, no los del JEFE', async () => {
+  it('"Mis tickets" son los del asistente, no los del JEFE', async () => {
     const { data } = await resumenDe(await maquetaCon('asistente'));
     expect(data.tickets.mios.map((t) => t.codigo)).toEqual(['TCK-0116']);
   });

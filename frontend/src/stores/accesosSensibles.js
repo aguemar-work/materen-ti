@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { insforgeApi } from '../api/insforge.js';
+import { anotarErrorDb } from '../api/erroresDb.js';
 
 // Módulo restringido a JEFE (ver router guard + AppLayout). `userId` se
 // guarda en el store porque listAccesosSensibles() lo necesita para
@@ -21,8 +22,9 @@ export const useAccesosSensiblesStore = defineStore('accesos-sensibles', {
       try {
         this.lista = await insforgeApi.listAccesosSensibles(this.userId);
       } catch (e) {
-        this.error = e?.message || 'Error al cargar accesos sensibles';
-        throw e;
+        const t = anotarErrorDb(e, { porDefecto: 'Error al cargar accesos sensibles' });
+        this.error = t.message;
+        throw t;
       } finally {
         this.cargando = false;
       }

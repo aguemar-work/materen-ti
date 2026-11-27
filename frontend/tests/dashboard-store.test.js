@@ -67,7 +67,7 @@ describe('getResumen', () => {
 
   it('una respuesta vacía no es "al día": es un error', async () => {
     responde(null);
-    await expect(dashboardApi.getResumen()).rejects.toThrow();
+    await expect(dashboardApi.getResumen()).rejects.toThrow('El servidor devolvió un resumen vacío.');
   });
 });
 

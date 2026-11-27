@@ -1,13 +1,3 @@
-export function esc(str) {
-  if (str == null) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 // "Cámara de seguridad" → "camara_de_seguridad" (ids-slug de catálogos)
 export function slugDe(nombre) {
   return nombre

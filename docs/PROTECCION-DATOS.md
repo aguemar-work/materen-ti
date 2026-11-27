@@ -5,8 +5,8 @@
 > datos personales que trata: **qué guarda, para qué, durante cuánto tiempo,
 > quién accede, cómo se anonimiza, cómo se purga y cómo se atienden los
 > derechos de las personas**. La parte técnica la implementa la migración
-> `112_retencion_y_anonimizacion.sql` (sin aplicar en producción al escribir
-> esto; ver `docs/CHANGELOG.md`).
+> `112_retencion_y_anonimizacion.sql` (aplicada en producción; la purga diaria
+> está programada desde el 2026-10-22, ver `docs/CONTINUIDAD.md` y `docs/CHANGELOG.md`).
 >
 > **No es asesoría legal.** Lo que depende de la interpretación de la Ley
 > N.º 29733 (Ley de Protección de Datos Personales) y de su Reglamento está
@@ -104,9 +104,10 @@ datos al cabo de un tiempo **(a confirmar con asesoría legal)**.
 - **Sentry** (monitoreo de errores del frontend): puede recibir mensajes de
   error con fragmentos de datos. Confirmar qué se envía **(pendiente de
   verificar)**.
-- **Edge functions y proveedor de correo** (aviso de tickets): tratan el correo
-  del solicitante. Confirmar contrato y ubicación del proveedor **(a confirmar
-  con asesoría legal)**.
+- **Edge functions**: tratan los datos del solicitante al crear y consultar
+  tickets. El sistema **ya no envía correo de tickets** (retirado en la migración
+  055), así que no hay proveedor de correo de avisos. Confirmar la ubicación del
+  proveedor de la plataforma **(a confirmar con asesoría legal)**.
 
 ## 3. Retención y purga automática
 
@@ -128,11 +129,12 @@ personales); si esa fila no puede escribirse, la purga se revierte entera.
 | `accesos_log` | 365 | `NULL` en `ip` y `user_agent`; **nunca** se borran filas |
 | `empleado_enlaces` | 30 | borrar los enlaces del portal vencidos o revocados hace más de N días (migración 109; `asignaciones_equipo.confirmacion_enlace_id` pasa a `NULL`, `confirmado_por_empleado_at` se conserva) |
 
-Programación diaria: **todavía no existe**. Pasos y compromisos en la cabecera de
-la migración 112 (`schedules create` hacia una acción de mantenimiento, o hacia
-el RPC con la clave de administrador). Mientras tanto la purga se corre a mano.
-Alarma: si pasan más de 2 días sin una fila `purga_ejecutada`, la programación
-falló.
+Programación diaria: **existe desde el 2026-10-22**. El schedule
+`purga-datos-temporales` (08:30 UTC, 03:30 hora de Lima) invoca la acción
+`mantenimiento` de la edge function `credenciales` con el secret
+`MANTENIMIENTO_SECRET`; el detalle y el comando para recrearlo están en
+`docs/CONTINUIDAD.md`. Alarma: si pasan más de 2 días sin una fila
+`purga_ejecutada`, la programación falló.
 
 `accesos_log` no es "inmutable" por trigger sino por permisos (RLS sin policies
 de escritura); por eso la purga puede vaciar `ip` y `user_agent` desde una
@@ -251,10 +253,10 @@ Reglamento: **(a confirmar con asesoría legal)**; este documento no los fija.
 | 3 | Actas firmadas: ¿se destruyen al anonimizar? ¿Plazo de conservación del documento? | Asesoría legal |
 | 4 | Base de tratamiento, finalidades y, si corresponde, inscripción del banco de datos y deber de informar al personal | Asesoría legal |
 | 5 | Plazos de atención de ARCO y contenido mínimo de la solicitud | Asesoría legal |
-| 6 | Programar la purga diaria (cabecera de la 112) y vigilar la alarma de 2 días | Dueño |
+| 6 | ~~Programar la purga diaria~~ — hecho el 2026-10-22; queda vigilar la alarma de 2 días | Dueño |
 | 7 | Pantalla del JEFE para ver `v_empleados_anonimizables`, anonimizar y editar `config_retencion` | Desarrollo (frontend) |
 | 8 | Retención de capturas de tickets, fotos de equipos y respaldos externos | Dueño |
-| 9 | Qué recibe Sentry y qué proveedor de correo se usa | Desarrollo y asesoría legal |
+| 9 | Qué recibe Sentry y dónde está el proveedor de la plataforma | Desarrollo y asesoría legal |
 | 10 | Registro de solicitudes ARCO (categoría de ticket) | Dueño |
 | 11 | Endurecimiento opcional: trigger que limite los UPDATE de `accesos_log` a `ip`/`user_agent` | Desarrollo |
 

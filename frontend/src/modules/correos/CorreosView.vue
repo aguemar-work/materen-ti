@@ -9,6 +9,7 @@ import EnlaceReporte from '../../components/shared/EnlaceReporte.vue';
 import { showToast } from '../../core/toast.js';
 import { subtituloListado } from '../../core/subtituloListado.js';
 import { badgeInfo } from '../../core/badges.js';
+import { esUrlSegura } from '../../core/url-segura.js';
 import { crearRevelado, escucharOcultamientoPorCambioDePestana } from '../../composables/useRevelado.js';
 import CorreoForm from './CorreoForm.vue';
 import ConfirmDialog from '../../components/shared/ConfirmDialog.vue';
@@ -399,7 +400,7 @@ onMounted(async () => {
                 <template #body="{ data: fila }">
                   <div class="flex items-center justify-end gap-0.5">
                     <a
-                      v-if="fila.url"
+                      v-if="esUrlSegura(fila.url)"
                       :href="fila.url"
                       target="_blank"
                       rel="noopener noreferrer"
@@ -444,7 +445,7 @@ onMounted(async () => {
                 </div>
                 <div class="-mr-1 -mt-1 flex items-center">
                   <a
-                    v-if="fila.url"
+                    v-if="esUrlSegura(fila.url)"
                     :href="fila.url"
                     target="_blank"
                     rel="noopener noreferrer"

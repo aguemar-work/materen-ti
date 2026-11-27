@@ -1,5 +1,6 @@
 import { insforgeApi } from '../api/insforge.js';
 import { crearStorePaginado } from './crearStorePaginado.js';
+import { anotarErrorDb } from '../api/erroresDb.js';
 
 // Forma de los filtros V2 (2026-09-25): la arma TicketsView desde la URL
 // con paramsServidor() (modules/tickets/filtrosTickets.js) y la aplica con
@@ -66,10 +67,16 @@ export const useTicketsStore = crearStorePaginado('tickets', {
         this.pagina = siguientePagina;
       } catch (e) {
         if (peticionId !== this._peticionId) return;
-        this.error = e?.message || 'Error al cargar más tickets';
-        throw e;
+        const traducido = anotarErrorDb(e, { entidad: 'ticket', porDefecto: 'Error al cargar más tickets' });
+        this.error = traducido.message;
+        throw traducido;
       } finally {
-        if (peticionId === this._peticionId) this.cargandoMas = false;
+        // Siempre, también si otra carga tomó el relevo (cambio de filtro):
+        // `cargandoMas` impide lanzar otro «Cargar más» mientras esté
+        // encendido, así que ninguna otra petición lo necesita prendido y,
+        // si solo se bajaba con el _peticionId vigente, quedaba trabado
+        // hasta recargar la página.
+        this.cargandoMas = false;
       }
     },
 

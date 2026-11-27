@@ -5,6 +5,8 @@ import { useEmpresasStore } from '../../stores/empresas.js';
 import { showToast } from '../../core/toast.js';
 import { usePaginacion } from '../../composables/usePaginacion.js';
 import { useOrdenTabla } from '../../composables/useOrdenTabla.js';
+import { useFormularioModal } from '../../composables/useFormularioModal.js';
+import { traducirErrorDb } from '../../api/erroresDb.js';
 import AppDialog from '../../components/ui/AppDialog.vue';
 import ConfirmDialog from '../../components/shared/ConfirmDialog.vue';
 import MenuAcciones from '../../components/shared/MenuAcciones.vue';
@@ -30,9 +32,11 @@ const mostrarForm = ref(false);
 const empresaEditar = ref(null);
 const guardando = ref(false);
 const errorForm = ref('');
-const modalForm = ref(null);
-
 const form = ref({ nombre: '', ruc: '' });
+const {
+  modal: modalForm, tomarSnapshot, confirmarDescarte, dialogoDescarte,
+  confirmarCierre, cancelar, descartarCambios,
+} = useFormularioModal(() => form.value);
 
 const listaFiltrada = computed(() => {
   const q = busqueda.value.trim().toLowerCase();
@@ -64,6 +68,7 @@ function abrirNueva() {
   empresaEditar.value = null;
   form.value = { nombre: '', ruc: '' };
   errorForm.value = '';
+  tomarSnapshot();
   mostrarForm.value = true;
 }
 
@@ -71,6 +76,7 @@ function abrirEditar(empresa) {
   empresaEditar.value = empresa;
   form.value = { nombre: empresa.nombre, ruc: empresa.ruc || '' };
   errorForm.value = '';
+  tomarSnapshot();
   mostrarForm.value = true;
 }
 
@@ -93,7 +99,7 @@ async function guardar() {
     }
     modalForm.value?.cerrar();
   } catch (e) {
-    errorForm.value = e?.message || 'Error al guardar empresa';
+    errorForm.value = traducirErrorDb(e, { entidad: 'empresa', porDefecto: 'Error al guardar empresa' }).mensaje;
   } finally {
     guardando.value = false;
   }
@@ -113,7 +119,7 @@ async function confirmarBaja() {
     showToast(`"${emp.nombre}" dada de baja`);
     dialogoBaja.value?.cerrar();
   } catch (e) {
-    showToast(e?.message || 'Error al dar de baja', 'error');
+    showToast(traducirErrorDb(e, { porDefecto: 'Error al dar de baja' }).mensaje, 'error');
   } finally {
     dandoDeBaja.value = false;
   }
@@ -242,6 +248,7 @@ onMounted(async () => {
     <AppDialog
       v-if="mostrarForm"
       ref="modalForm"
+      :confirmar-cierre="confirmarCierre"
       :titulo="esEdicion ? 'Editar empresa' : 'Nueva empresa'"
       size="sm"
       @cerrado="cerrarForm"
@@ -285,10 +292,23 @@ onMounted(async () => {
         </div>
       </form>
       <template #acciones>
-        <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="modalForm?.cerrar()" />
+        <AppButton variant="outline" severity="secondary" label="Cancelar" :disabled="guardando" @click="cancelar" />
         <AppButton type="submit" form="empresa-form" :label="guardando ? 'Guardando...' : 'Guardar'" :loading="guardando" />
       </template>
     </AppDialog>
+
+    <!-- Descartar cambios sin guardar (Escape, clic fuera, la X o Cancelar) -->
+    <ConfirmDialog
+      v-if="confirmarDescarte"
+      ref="dialogoDescarte"
+      destructivo
+      titulo="Cambios sin guardar"
+      mensaje="Hay cambios sin guardar. ¿Desea continuar?"
+      confirmar-label="Descartar y salir"
+      cancelar-label="Seguir editando"
+      @cerrado="confirmarDescarte = false"
+      @confirm="descartarCambios"
+    />
 
     <!-- Confirmación destructiva (ConfirmDialog compartido, tier base) -->
     <ConfirmDialog

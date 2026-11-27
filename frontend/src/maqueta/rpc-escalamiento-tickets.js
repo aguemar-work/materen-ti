@@ -8,9 +8,9 @@
 // público; la reasignación deja `reasignado` con origen y destino (lo hace el
 // trigger evento_ticket_cambios). Todo es inventado: nada sale de esta sesión.
 
-// Quién actúa: el JEFE ficticio, o Diego Huamán (ASISTENTE, con el módulo
+// Quién actúa: el JEFE ficticio, o Asistente Demo (ASISTENTE, con el módulo
 // tickets) con ?maqueta=asistente. datos.js lo fija al importar.
-let actor = { id: 'u-jefe', esJefe: true, moduloTickets: true, email: 'jefe@materen.pe' };
+let actor = { id: 'u-jefe', esJefe: true, moduloTickets: true, email: 'jefe@demo.test' };
 export function definirActorEscalamiento(nuevo) {
   actor = { ...actor, ...nuevo };
 }

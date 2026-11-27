@@ -1,5 +1,9 @@
 # Anexo A — Inventario técnico de las edge functions (Fase 0, Ciclo 21)
 
+> **Instantánea al 2026-10-05** (aviso añadido en el Ciclo 22, 2026-11-27). Describe el estado de esa
+> fecha, no el vigente: el estado de cada hallazgo y de cada pendiente está en
+> `docs/HISTORIAL-AUDITORIAS.md` (sección «Ciclo 21» y posteriores) y en `docs/CHANGELOG.md`.
+
 Fuente: lectura directa de `functions/*.ts` e `insforge.toml` (subagente, 2026-10-01, solo lectura). Abreviaturas: `C` = `functions/credenciales.ts`, `T` = `functions/tickets.ts`, `E` = `functions/encuestas.ts`, `F` = `functions/equipos-fotos.ts`. Líneas = archivo en la rama `rediseno/sistema-visual` (7e413c3).
 
 ## 0. Rasgos comunes [Verificado]

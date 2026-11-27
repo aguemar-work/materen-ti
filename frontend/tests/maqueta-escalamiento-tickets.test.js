@@ -11,8 +11,8 @@ import { MENSAJES_ESCALAMIENTO, definirActorEscalamiento } from '../src/maqueta/
 import { funcionTickets } from '../src/maqueta/rpc-tickets.js';
 
 const SQL = readFileSync(fileURLToPath(new URL('../../migrations/121_escalamiento_tickets.sql', import.meta.url)), 'utf8');
-const JEFE = { id: 'u-jefe', esJefe: true, moduloTickets: true, email: 'jefe@materen.pe' };
-const ASISTENTE = { id: 'u-asis-1', esJefe: false, moduloTickets: true, email: 'dhuaman@materen.pe' };
+const JEFE = { id: 'u-jefe', esJefe: true, moduloTickets: true, email: 'jefe@demo.test' };
+const ASISTENTE = { id: 'u-asis-1', esJefe: false, moduloTickets: true, email: 'asistente@demo.test' };
 const clonar = (v) => JSON.parse(JSON.stringify(v));
 
 function rechazo(fn) {
@@ -20,7 +20,7 @@ function rechazo(fn) {
   return null;
 }
 
-// Un ticket en atención en N1, asignado a Diego.
+// Un ticket en atención en N1, asignado al asistente demo.
 function baseConTicket() {
   const db = clonar(TABLAS);
   const t = db.tickets.find((x) => x.id === 't116');
@@ -56,7 +56,7 @@ describe('escalamiento (maqueta)', () => {
     expect(abiertos).toHaveLength(1);
     expect(abiertos[0]).toMatchObject({ nivel_desde: 'N1', nivel_hacia: 'N2', responsable_id: 'u-asis-2', created_by: 'u-asis-1' });
     const eventos = db.ticket_eventos.filter((e) => e.ticket_id === 't116');
-    expect(eventos.find((e) => e.evento === 'reasignado').detalle).toBe('De "Diego Huamán Rojas" a "Lucía Paredes Soto"');
+    expect(eventos.find((e) => e.evento === 'reasignado').detalle).toBe('De "Asistente Demo" a "Lucía Paredes Soto"');
     expect(eventos.find((e) => e.evento === 'escalado').detalle).toBe('De "N1" a "N2". Motivo: Se probó otro cable');
     expect(db.ticket_comentarios.at(-1)).toMatchObject({ ticket_id: 't116', interno: false, mensaje: 'Su ticket fue derivado al Nivel 2 – Especializado.' });
   });

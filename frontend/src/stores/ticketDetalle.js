@@ -4,6 +4,12 @@ import { anotarErrorDb } from '../api/erroresDb.js';
 import { gettersStaff } from './gettersStaff.js';
 import { HORAS_AUTOCIERRE_DEFECTO } from '../core/dominio-tickets.js';
 
+// Contador de cargas de la ficha (no reactivo, nunca se reinicia): una
+// respuesta que llega después de que otra carga —o limpiar()— tomó el relevo
+// se descarta, como el `_peticionId` de stores/crearStorePaginado.js. Sin
+// esto, navegar rápido de un ticket a otro podía dejar el anterior en pantalla.
+let peticionActual = 0;
+
 // Detalle de un ticket: toda la data de TicketDetalleView pasa por acá.
 // Mismo patrón que stores/tickets.js: state plano, actions async que lanzan
 // (la vista captura y muestra el toast).
@@ -30,6 +36,8 @@ export const useTicketDetalleStore = defineStore('ticketDetalle', {
 
   actions: {
     async cargar(id) {
+      const mia = ++peticionActual;
+      const vigente = () => mia === peticionActual;
       this.cargando = true;
       this.error = null;
       try {
@@ -40,6 +48,7 @@ export const useTicketDetalleStore = defineStore('ticketDetalle', {
           insforgeApi.listEventosTicket(id),
           insforgeApi.listEscalamientosTicket(id),
         ]);
+        if (!vigente()) return;
         // Si el ticket no existe, ticket queda en null (la vista decide el redirect).
         this.ticket = t || null;
         this.comentarios = coms;
@@ -47,33 +56,45 @@ export const useTicketDetalleStore = defineStore('ticketDetalle', {
         this.eventos = eventos;
         this.escalamientos = escalamientos;
         if (t && t.estado !== 'abierto') {
-          this.satisfaccion = await insforgeApi.getSatisfaccionTicket(id);
+          const satisfaccion = await insforgeApi.getSatisfaccionTicket(id);
+          if (!vigente()) return;
+          this.satisfaccion = satisfaccion;
         }
         if (t && ['en_progreso', 'reabierto', 'resuelto'].includes(t.estado)) {
           // Un parámetro que no se puede leer nunca rompe la ficha: queda el de siempre.
+          let horas = HORAS_AUTOCIERRE_DEFECTO;
           try {
-            this.horasAutocierre = await insforgeApi.parametroEntero('horas_autocierre_resuelto', HORAS_AUTOCIERRE_DEFECTO);
+            horas = await insforgeApi.parametroEntero('horas_autocierre_resuelto', HORAS_AUTOCIERRE_DEFECTO);
           } catch {
-            this.horasAutocierre = HORAS_AUTOCIERRE_DEFECTO;
+            // queda el de siempre
           }
+          if (!vigente()) return;
+          this.horasAutocierre = horas;
         }
         // Equipos que tiene ASIGNADOS el solicitante (contexto para el
         // técnico), no el equipo/cuenta/licencia que el ticket referencia
         // (eso es "Enlazado a", un dato distinto).
-        this.equiposEmpleado = t?.empleado_id ? await insforgeApi.equiposPorEmpleado(t.empleado_id) : [];
+        const equipos = t?.empleado_id ? await insforgeApi.equiposPorEmpleado(t.empleado_id) : [];
+        if (!vigente()) return;
+        this.equiposEmpleado = equipos;
         // Base de Conocimiento: sugerencias por categoría del ticket, para
         // que el técnico resuelva más rápido sin salir de la ficha.
-        this.articulosRelacionados = t?.categoria_id
+        const articulos = t?.categoria_id
           ? await insforgeApi.listArticulosRelacionados({ categoriaId: t.categoria_id })
           : [];
+        if (!vigente()) return;
+        this.articulosRelacionados = articulos;
         // Gestión de Problemas: badge si este ticket ya está vinculado a un
         // problema todavía abierto (migración 033).
-        this.problemaVinculado = t ? await insforgeApi.getProblemaAbiertoDeTicket(t.id) : null;
+        const problema = t ? await insforgeApi.getProblemaAbiertoDeTicket(t.id) : null;
+        if (!vigente()) return;
+        this.problemaVinculado = problema;
       } catch (e) {
-        this.error = e?.message || 'Error al cargar el ticket';
-        throw e;
+        const traducido = anotarErrorDb(e, { entidad: 'ticket', porDefecto: 'Error al cargar el ticket' });
+        if (vigente()) this.error = traducido.message;
+        throw traducido;
       } finally {
-        this.cargando = false;
+        if (vigente()) this.cargando = false;
       }
     },
 
@@ -193,6 +214,7 @@ export const useTicketDetalleStore = defineStore('ticketDetalle', {
     },
 
     limpiar() {
+      peticionActual++; // descarta lo que esté en vuelo
       this.$reset();
     },
   },

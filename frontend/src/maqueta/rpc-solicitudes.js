@@ -26,7 +26,7 @@ const hoyISO = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-// Quién actúa: el JEFE ficticio, o Diego Huamán (ASISTENTE) con ?maqueta=asistente.
+// Quién actúa: el JEFE ficticio, o Asistente Demo (ASISTENTE) con ?maqueta=asistente.
 // datos.js lo fija al importar (este archivo no puede importar datos.js).
 let actor = { id: 'u-jefe', esJefe: true };
 export function definirActorSolicitudes(nuevo) {

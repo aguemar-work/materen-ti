@@ -22,7 +22,7 @@ function rechazar(code, message) {
 }
 
 // El actor de la maqueta es el JEFE ficticio (maqueta/client.js → auth).
-const ACTOR = { user_id: 'u-jefe', user_email: 'jefe@materen.pe', rol_actor: 'jefe' };
+const ACTOR = { user_id: 'u-jefe', user_email: 'jefe@demo.test', rol_actor: 'jefe' };
 
 function registrarEvento(db, empleado_id, evento, extra = {}) {
   db.empleado_eventos.push({

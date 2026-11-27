@@ -12,8 +12,8 @@ import { plazoRevisionCalificacion } from '../src/core/dominio-tickets.js';
 import { diaHabilSiguiente } from '../src/maqueta/rpc-reportes.js';
 
 const SQL = readFileSync(fileURLToPath(new URL('../../migrations/120_cierre_tickets_procedimiento.sql', import.meta.url)), 'utf8');
-const JEFE = { id: 'u-jefe', esJefe: true, moduloTickets: true, email: 'jefe@materen.pe' };
-const ASISTENTE = { id: 'u-asis-1', esJefe: false, moduloTickets: true, email: 'dhuaman@materen.pe' };
+const JEFE = { id: 'u-jefe', esJefe: true, moduloTickets: true, email: 'jefe@demo.test' };
+const ASISTENTE = { id: 'u-asis-1', esJefe: false, moduloTickets: true, email: 'asistente@demo.test' };
 const clonar = (v) => JSON.parse(JSON.stringify(v));
 
 function rechazo(fn) {

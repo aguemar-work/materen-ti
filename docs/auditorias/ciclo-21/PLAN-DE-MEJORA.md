@@ -1,5 +1,11 @@
 # Plan de mejora — Materen Sistema TI, versión "Expediente"
 
+> **Instantánea al 2026-10-05** (aviso añadido en el Ciclo 22, 2026-11-27). Describe el estado de esa
+> fecha, no el vigente: el estado de cada hallazgo y de cada pendiente está en
+> `docs/HISTORIAL-AUDITORIAS.md` (sección «Ciclo 21» y posteriores) y en `docs/CHANGELOG.md`.
+> El `docs/V2-ORGANIZACION.md` que este plan cita no existe en el árbol, y los datos de los
+> bocetos (DNI, teléfono, correos y contraseñas) son marcadores de posición, no datos reales.
+
 **Fecha:** 2026-10-01. **Origen:** Fase 0 de la auditoría Ciclo 21 (`00-reconocimiento.md`, `hallazgos.md`, anexos A–E). **Encargo del dueño:** plan de mejora con libertad total para presentar una nueva versión, conservando la paleta y la tipografía, sin diseño genérico "hecho por IA". **Decisiones del dueño (2026-10-01):** evolución sobre la base actual (no reescritura); proponer una identidad ligera del empleado como opción con su riesgo; capacidad de 1 desarrollador + agentes en 6 meses; dejar la puerta abierta a otros dominios sin diseñarlos.
 
 Este documento **propone**; no ejecuta nada. Cada frente se aprueba y se construye aparte, por checkpoints, con el mismo rito del plan V2 de Tickets (`docs/PLAN-V2-TICKETS.md` §0 y §9).
@@ -65,7 +71,7 @@ Esto no es genérico porque el patrón "dashboard SaaS" (hero, cuatro KPI con í
 17. **El azul es tinta.** `text-primary-*` solo en texto interactivo (enlaces, el código que abre un expediente, "Ver mis 12 tickets →") y en el ícono del ítem activo del menú. `bg-primary-50` solo en lo que el usuario puso: chip aplicado, fila seleccionada, opción activa. Sólido `primary-500` solo en la acción principal, el foco y la marca de 2 px de `AppVistas`. Quedan fuera: cajas de ícono `bg-primary-50 text-primary-600` (`EmpleadoDetalleView.vue:443`, `DashboardView.vue:94-99`, `SoporteView.vue:30`, `AppKpi.vue:20`, `AppPortal.vue:42`) y barras de progreso azules decorativas (`EmpleadoDetalleView.vue:393-399`). Íconos informativos grises y escasos.
 18. **Densidad de libro.** Dos densidades: *libro* (listados, kardex, Inicio): celdas `px-3 py-2`, fila 40 px, cabecera 32 px; *ficha* (carátulas, formularios): lo vigente. Toda tabla con `table-layout: fixed`. Orden de columnas en listados: lo que decide (prioridad, reloj) · identificador · qué · quién · responsable · estado · fecha. Fechas de listado según §3.3 vigente; en libros siempre `dd/mm/yy hh:mm` (un kardex cruza años).
 19. **Un solo libro de movimientos: `AppLibro`.** Reemplaza los cinco renders de historial que hoy conviven: `historialUnificado` (`EmpleadoDetalleView.vue:431-453`), hoja de vida (`EquiposView.vue:512-517`), historial de cuenta (`CuentasPanel.vue:110-114`), hitos de `TicketTimelineUnificado.vue:53-60` y `ActividadView`. Fila: **Fecha** (88 px, `dd/mm/yy` arriba, `hh:mm` en gris) · **Movimiento** (verbo en participio: "Entregado", "Contraseña rotada", "Abierto → En progreso", siempre anterior → nuevo) · **Detalle** · **Por** (actor; "no registrado (legado)" cuando falta) · **Ref.** (enlace al otro expediente o al acta). Sin puntos de color, sin cajas de ícono, sin riel vertical. Los mensajes de un ticket son un segundo tipo de fila del mismo libro. Historiales con lo más reciente arriba; conversación de ticket con lo más reciente abajo y el composer al pie (ya decidido).
-20. **Toda ficha abre con carátula: `AppCaratula`.** (1) rótulo + identificador: "EMPLEADO · DNI 45678912", "TICKET · TCK-0281 · INCIDENTE", "EQUIPO · LAP-0142 · ALMACÉN A-00231"; (2) `h1` + sello si es terminal; (3) `dl` horizontal de 3–6 pares rótulo/valor; acciones a la derecha, una sólida; regla horizontal a sangre. Sin avatar grande (queda en listas y menú de usuario). Sin "← Volver" (vigente).
+20. **Toda ficha abre con carátula: `AppCaratula`.** (1) rótulo + identificador: "EMPLEADO · DNI 00000000", "TICKET · TCK-0281 · INCIDENTE", "EQUIPO · LAP-0142 · ALMACÉN A-00231"; (2) `h1` + sello si es terminal; (3) `dl` horizontal de 3–6 pares rótulo/valor; acciones a la derecha, una sólida; regla horizontal a sangre. Sin avatar grande (queda en listas y menú de usuario). Sin "← Volver" (vigente).
 21. **El vacío se registra, no se ilustra.** Dato ausente: "Sin registrar" en gris (vigente). Sección sin filas: **una fila de libro** en gris ("— Sin movimientos registrados") con la acción como enlace de texto en la misma fila. `AppVacio` con ícono solo para páginas completas. Se retira el círculo verde de "Todo al día" (`DashboardView.vue:226-235`): al día es una línea de texto.
 22. **Microinteracciones: se anima lo que se mueve de lugar.** Permitido: panel móvil (200 ms), menú/popover/modal (100–150 ms), toast, barra de 8 s del revelado (`.cred__barra`), `animate-spin` en botón cargando, hover 150 ms. Prohibido: esqueletos `animate-pulse` con forma de tarjeta (`DashboardView.vue:180-188`): la carga es una línea de 2 px en el borde superior de la hoja y el contenido anterior se queda (stale-while-revalidate por sección); números que cuentan, `animate-bounce/ping`. `prefers-reduced-motion` respetado desde `main.css`.
 23. **Imprimir es la misma hoja.** `styles/impresion.css` (`@media print`): el marco desaparece, la hoja ocupa A4, la carátula es la cabecera, el libro imprime como tabla con líneas finas, los sellos conservan el borde, el azul se vuelve subrayado. Toda ficha tiene "Imprimir" en Más. Las actas (`acta-base.js`, hoy Arial en una ventana con `document.write`) migran a una **ruta imprimible** `/equipos/:id/acta/:asignacionId` con el mismo vocabulario (Inter del bundle, rótulos, tabla de datos, cláusula, dos firmas, pie "Documento generado por Materen — Sistema TI el …"); `reservarVentanaActa()` deja de hacer falta. Los PDF jsPDF (`pdfReporte.js`) se alinean en títulos de sección.
@@ -107,7 +113,7 @@ Esto no es genérico porque el patrón "dashboard SaaS" (hero, cuatro KPI con í
 │ │      Alta · D. Huamán · 2 h 10 m               │ │ 03/10 AutoCAD 2025    │ │
 │ │ 1 d  Alta a medias  M. Torres                  │ │       3 asientos      │ │
 │ │      sin cuenta de correo · entró 30/09        │ │ 05/10 Garantía        │ │
-│ │ —    soporte@materen.pe  Rotar antes de        │ │       LAP-0098        │ │
+│ │ —    soporte@ejemplo.pe  Rotar antes de        │ │       LAP-0098        │ │
 │ │      reasignar · reutilizable                  │ ├───────────────────────┤ │
 │ │ Ver 3 más                                      │ │ HOY EN CUSTODIA       │ │
 │ └────────────────────────────────────────────────┘ │ 10:12 Entregado       │ │
@@ -123,17 +129,17 @@ Decisiones: los 4 `AppKpi` con ícono (`DashboardView.vue:193-212`) se vuelven u
 
 ```
 ┌ Personas › Empleados ──────────────────────────────────────────────────────┐
-│ EMPLEADO · DNI 45678912                              [Editar] [Dar de baja] │
+│ EMPLEADO · DNI 00000000                              [Editar] [Dar de baja] │
 │ Juan Carlos Quispe Mamani                                     [Más ▾]       │
 │ EMPRESA Materen · ÁREA/OBRA Obra Lurín · CARGO Residente · ALTA 14/03/24    │
-│ WHATSAPP 987 654 321 · CORREO jquispe@gmail.com                             │
+│ WHATSAPP 999 999 999 · CORREO usuario@ejemplo.pe                            │
 │ ──────────────────────────────────────────────────────────────────────────── │
 │ ALTA EN CURSO · 2 de 4 pasos · entró hace 1 día                            │
 │   ✓ Cuenta de correo   ✓ Entrega enviada   ○ Equipo  Entregar   ○ Licencia  │
 │ ──────────────────────────────────────────────────────────────────────────── │
 │ ┌ En custodia  5 ─────────────────────────────────┐ ┌ Entregas ──────────┐ │
 │ │ TIPO     IDENTIFICADOR      DETALLE      DESDE   │ │ 12/09/26 enviada   │ │
-│ │ Correo   jquispe@materen.pe Google Work. 14/03/24│ │ 12/09/26 abierta   │ │
+│ │ Correo   usuario@ejemplo.pe Google Work. 14/03/24│ │ 12/09/26 abierta   │ │
 │ │          •••••••• [ver 8 s]  ⋮                   │ │   20:14 · 1 cuenta │ │
 │ │ ERP      JQUISPE            Contasis     14/03/24│ │ Enviar nueva →     │ │
 │ │ Equipo   LAP-0142           HP ProBook   12/03/25│ ├ Organización ──────┤ │
@@ -148,7 +154,7 @@ Decisiones: los 4 `AppKpi` con ícono (`DashboardView.vue:193-212`) se vuelven u
 │ ┌ Libro de movimientos  23 ──── Todo · Accesos · Equipos · Licencias ─────┐ │
 │ │ FECHA           MOVIMIENTO             DETALLE               POR    REF │ │
 │ │ 12/09/26 20:14  Entrega abierta        1 cuenta · WhatsApp   —      ↗   │ │
-│ │ 12/09/26 18:02  Contraseña rotada      jquispe@materen.pe    A. G.      │ │
+│ │ 12/09/26 18:02  Contraseña rotada      usuario@ejemplo.pe    A. G.      │ │
 │ │ 12/03/25 10:30  Equipo entregado       LAP-0142 · acta       D. H.  ↗   │ │
 │ │ 14/03/24 09:00  Registrado             Alta en Materen       A. G.      │ │
 │ └─────────────────────────────────────────────────────────────────────────┘ │
@@ -244,14 +250,14 @@ Decisiones: la hoja de vida deja de ser un modal (`EquiposView.vue:506-539`) y s
 │ ▣ Materen · Soporte TI  │ │ ▣ Materen · Soporte TI  │ │ ▣ Materen · Accesos     │
 │ Nuevo ticket            │ │ TCK-0281    [RESUELTO]  │ │ ENTREGA · un solo uso   │
 │ DNI                     │ │ Impresora de obra Lurín │ │ Accesos de J. Quispe    │
-│ [ 4 5 6 7 8 9 1 2    ]  │ │ RECIBIDO 28/09 14:02    │ │ Guarde estos datos      │
+│ [ 0 0 0 0 0 0 0 0    ]  │ │ RECIBIDO 28/09 14:02    │ │ Guarde estos datos      │
 │ ¿Le impide trabajar?    │ │ RESUELTO 30/09 por D.H. │ │ ahora. Al cerrar no     │
 │ [ Sí ] [ No ]           │ │ SOLUCIÓN                │ │ podrá volver a verlos.  │
 │ ¿Afecta a más personas? │ │ Se reemplazó el fusor…  │ │ GOOGLE WORKSPACE        │
 │ [ Sí ] [ No ]           │ │ ¿Quedó resuelto?        │ │ USUARIO                 │
-│ Tipo de solicitud       │ │ ┌────────────────────┐  │ │ jquispe@materen.pe  [⧉] │
+│ Tipo de solicitud       │ │ ┌────────────────────┐  │ │ usuario@ejemplo.pe  [⧉] │
 │ [ Impresoras        ▾ ] │ │ │   Sí, conforme     │  │ │ CONTRASEÑA              │
-│ Resumen breve           │ │ └────────────────────┘  │ │ Xk9#mP2v…           [⧉] │
+│ Resumen breve           │ │ └────────────────────┘  │ │ «<contraseña>»      [⧉] │
 │ [                    ]  │ │ [ No, sigue fallando ]  │ │ CONTASIS …              │
 │ Detalle                 │ │ Si no responde, se      │ │ Soporte: solo por       │
 │ [                    ]  │ │ cierra el 05/10.        │ │ ticket. [Crear ticket ↗]│

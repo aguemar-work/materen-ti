@@ -16,6 +16,11 @@
     DataTable identifica columnas por la referencia exacta del componente; un
     wrapper se ignora en silencio). Su estilo sale de `pt.column.*` de
     `AppTable`.
+  - Segunda excepción, deliberada (Ciclo 22, F13): `components/shared/ConfirmDialog.vue`
+    importa `primevue/dialog` directo. Es un wrapper en todo menos en la ubicación (arma su
+    `pt` con `buildDialogPT()` de `components/ui/pt/dialog.pt.js`, más angosto que el de
+    `AppDialog`) y su API pública (props, `confirm`/`cancel`/`cerrado`, `cerrar()`) la usan ~31
+    vistas. Ninguna vista importa `primevue/*`: ese import vive solo en estos dos archivos.
   - `AppTable` recibe el orden con `:orden` (sin puentes `sortField`/`sortOrder`
     en la vista) y, si la vista escucha `@row-click`, sus filas son operables
     con teclado. Las tarjetas móviles clicables llevan `tabindex="0"` y

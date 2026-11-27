@@ -35,8 +35,8 @@ const WHITELIST = [
   ['implementado', 'cerrado', TODOS, false], ['implementado', 'revertido', TODOS, false],
 ];
 
-const JEFE = { user_id: 'u-jefe', user_email: 'jefe@materen.pe' };
-const DIEGO = { user_id: 'u-asis-1', user_email: 'dhuaman@materen.pe' };
+const JEFE = { user_id: 'u-jefe', user_email: 'jefe@demo.test' };
+const DIEGO = { user_id: 'u-asis-1', user_email: 'asistente@demo.test' };
 
 /** @param {(dias?: number, horas?: number) => string} hace marca ISO relativa a hoy */
 export function crearDatosCambios(hace) {

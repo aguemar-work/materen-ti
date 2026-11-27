@@ -8,6 +8,10 @@
 import { reactive } from 'vue';
 
 const TIEMPO_MS = 2400;
+// Un aviso de error o de advertencia se lee más despacio que un «Guardado»: a
+// los 2,4 s desaparecía antes de poder leer qué falló. Siempre se puede cerrar
+// a mano (AppNotifications).
+const TIEMPO_POR_TIPO_MS = { error: 8000, warning: 5000 };
 let seq = 0;
 
 /** Cola de toasts activos: { id, msg, tipo }. Consumida por AppNotifications.vue. */
@@ -16,7 +20,7 @@ export const toasts = reactive([]);
 export function showToast(msg, tipo = 'success') {
   const id = ++seq;
   toasts.push({ id, msg, tipo });
-  setTimeout(() => descartarToast(id), TIEMPO_MS);
+  setTimeout(() => descartarToast(id), TIEMPO_POR_TIPO_MS[tipo] ?? TIEMPO_MS);
 }
 
 export function descartarToast(id) {

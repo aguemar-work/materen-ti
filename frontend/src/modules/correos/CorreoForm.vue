@@ -9,6 +9,7 @@ import ConfirmDialog from '../../components/shared/ConfirmDialog.vue';
 import AppButton from '../../components/ui/AppButton.vue';
 import { useCampoAccesible } from '../../composables/useCampoAccesible.js';
 import { infoNotificacion } from '../../core/notificacionInfo.js';
+import { errorUrlAcceso } from '../../core/url-segura.js';
 
 const props = defineProps({
   correo: { type: Object, default: null },
@@ -116,6 +117,13 @@ function generar() {
 
 async function guardar() {
   error.value = '';
+  // Ciclo 22 (S2): solo http/https; la base lo exige con un CHECK (123).
+  const errorUrl = errorUrlAcceso(form.value.url);
+  if (errorUrl) {
+    error.value = errorUrl;
+    return;
+  }
+  form.value.url = (form.value.url || '').trim();
   guardando.value = true;
   try {
     if (esEdicion.value) {

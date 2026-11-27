@@ -81,7 +81,7 @@ describe('ReporteGenericoView: una hoja por reporte de la 117', () => {
       const jsonb = await insforgeApi[r.metodo].mock.results[0].value;
       expect(w.find('[data-caratula] h1').text()).toBe(r.titulo);
       const dl = w.find('[data-caratula] dl').text();
-      expect(dl).toContain('Alejandro Guevara');
+      expect(dl).toContain('Jefe Demo');
       expect(dl).toContain('reportes-2026-10-05');
       expect(w.find('[data-no-print]').exists()).toBe(true);
       const titulos = w.findAll('section > div > h2').map((h) => h.text());

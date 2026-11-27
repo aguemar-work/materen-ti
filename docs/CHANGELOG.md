@@ -12,7 +12,7 @@
 > Registro discreto de cambios a la documentación del proyecto (no del
 > producto — para eso están los commits y `migrations/`). Una línea por
 > actualización; el detalle vive en el propio documento tocado. No forma
-> parte de la lectura principal de README/AGENTS/PANORAMA/GUIA-UX-UI: es
+> parte de la lectura principal de README/AGENTS/PANORAMA/SISTEMA-DISENO: es
 > solo un rastro de cuándo y por qué se actualizó cada uno.
 >
 > Regla asociada (`AGENTS.md`, "Reglas del proyecto"): toda modificación de
@@ -22,6 +22,12 @@
 > **Historial detallado de diseño (hasta la v1)**: el detalle de cada pasada
 > de diseño del sistema anterior (`design.pen`/`docs/GUIA-UX-UI.md`, ambos
 > retirados) se archivó en `docs/archivo/CHANGELOG-apendice-diseno-v1.md`.
+
+- **2026-11-27** (**Ciclo 22 — correcciones en la rama `ciclo-22/mejoras`, sin comitear ni desplegar**) — Seguridad: la acción `buscarPorDni` de `tickets` ya no devuelve ni consulta el `token` y `/soporte/buscar` lista sin enlace (S1); `core/url-segura.js` (solo `http(s)`) valida `cuentas.url` en `CuentaForm`/`CorreoForm` y en el render de `CorreosView`, `EntregaView` y `EmpleadoCustodia` (S2); se retira el job `deploy-manual` de `ci.yml` (S3); `img-src` de los dos `vercel.json` incluye el host de storage (S4). Migración 123 (sin aplicar): CHECK `cuentas_url_http` `NOT VALID`, INSERT de `kb_articulos` con estado `borrador`/`en_revision` para un no-JEFE y exención de sesión sin usuario en el trigger de la 061 (S2, S5, S7); rollback y bloque 123a en `tests/db/triggers.test.sql` (incluye la invariante 1). Frontend (F1-F15, salvo F9): tuteo del login, la sesión no se cierra por un fallo de red, errores traducidos, guardias de petición en las fichas, confirmación antes de descartar formularios de catálogo, CSV sin fórmulas, helpers duplicados retirados, maqueta con datos ficticios. Pruebas (T1-T7, T9): guardas del P0 de 2026-08-19 y de autorización más estrictas, pruebas de `useFiltrosUrl` y `api/passwords.js`, jobs `scripts-y-migraciones` (CI) y `portal` en el healthcheck, línea base de `patrones-ui` encogida. Quedan fuera T8 (versión fija del CLI), F9 (RPC tras la decisión D2) y S6 (bucket, paso del panel). Detalle y estado por ítem: `docs/HISTORIAL-AUDITORIAS.md`, «Ciclo 22».
+
+- **2026-11-27** (**Plan de mejora — Ciclo 22**) — Nuevo `docs/auditorias/ciclo-22/PLAN-DE-MEJORA.md` (propuesta, sin ejecutar): revisión integral de solo lectura con decisiones pendientes del dueño (D1-D5), seguridad (S1-S7, migración 123), calidad del frontend, pruebas y CI, y la lista de contradicciones de la documentación.
+
+- **2026-11-27** (**Correcciones de documentación — Ciclo 22, Fase 4**) — Se alinean con el código `AGENTS.md` (secrets de las functions, 5 functions, permisos por `puede()`, CHECK `equipos_fotos_max` aplicado, excepción de DELETE en equipos, P0-04), `README.md` (despliegue por `deploy.mjs` y `functions/dist/`, 5 functions, `AppDialog`, rutas, migraciones hasta la 122 en orden), `CONTRIBUTING.md` y la plantilla de PR, `PANORAMA-SISTEMA`, `PROTECCION-DATOS`, `CUADRO-SUBCATEGORIAS-TICKETS`, `GOTCHAS-CLI`, `SISTEMA-DISENO` y `HISTORIAL-AUDITORIAS` (estados, 077, 115, títulos repetidos y sección «Ciclo 22»); banners de estado en los documentos históricos y en `docs/archivo/`; se redactan el correo personal, el id de cuenta cloud y los datos con forma real de los mockups de ciclo-21.
 
 - **2026-11-13** (**Creación de tickets cerrada — Kapo TI**) — La acción `crear` de la edge function `tickets` responde `creacion_cerrada` (pública y de staff) salvo el secret `TICKETS_CREACION_ABIERTA = 'si'`; `/soporte`, `/soporte/nuevo` y el modal de ticket interno muestran «POR FAVOR EL NUEVO ENLACE ES kapo.com.pe - Modulo TI». Seguimiento, atención y encuesta de los tickets existentes no cambian. Ver AGENTS (reglas de dominio).
 
@@ -38,7 +44,7 @@
   inválido → `no_existe`; registrada en `schema_migrations` con el commit dd75d9c). Sin redesplegar `portal`. Snapshot
   regenerado y `verify:db` sin diferencias.
 - **2026-10-22** (**El portal del empleado ya no lista los tickets rechazados — migración 122**, escrita, **sin
-  aplicar**; hallazgo PROC-CIERRE-09) — `portal_abrir` (109) excluía de «Mis tickets» solo los resueltos y cerrados:
+  aplicar** al escribirse (se aplicó ese mismo día: ver la entrada anterior); hallazgo PROC-CIERRE-09) — `portal_abrir` (109) excluía de «Mis tickets» solo los resueltos y cerrados:
   un ticket rechazado aparecía como si siguiera en curso. La 122 reemplaza el cuerpo con el filtro `not in ('resuelto',
   'cerrado', 'rechazado')` (misma firma y permisos; `functions/portal.ts` no cambia). Rollback con el cuerpo de la 109;
   el arnés aplica la 122 después de la 109 (que va última por la 112). Bloque 122a, maqueta y su test.
@@ -2179,8 +2185,9 @@
   tabla". `--font-mono` pasa de la pila del sistema operativo (Cascadia
   en Windows, SF Mono en Mac — variaba entre usuarios) a **Geist Mono**.
   Verificado ANTES de tocar código, no asumido: se consultó la
-  disponibilidad real de Geist en Google Fonts (entró al catálogo el
-  2026-10-02) y se confirmó contra el endpoint `css2` real
+  disponibilidad real de Geist en Google Fonts (la fecha de ingreso al catálogo que
+  figuraba acá, 2026-10-02, es posterior a la de esta entrada y no se pudo confirmar;
+  queda sin fecha) y se confirmó contra el endpoint `css2` real
   (`family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700`)
   que las 8 combinaciones familia+peso necesarias resuelven — mismo
   mecanismo de carga que ya usaba Inter/Sora, sin hosting nuevo que
@@ -2646,7 +2653,7 @@
   `revocar_cuenta_personal`, migración 077): antes solo cerraba la
   asignación y la cuenta quedaba viva para siempre, bloqueando
   `uq_cuentas_usuario_plataforma` sin ningún camino de UI para liberarlo
-  (reportado por un usuario real con `almacen.nufago.06@gmail.com`/VPN).
+  (reportado por un usuario real con `<CORREO_PERSONAL>`/VPN).
   Backfill por ID explícito de las 4 filas huérfanas ya existentes, mismo
   hallazgo. `compartida`/`reutilizable` sin cambios — deben poder quedar
   sin asignar. `docs/PANORAMA-SISTEMA.md` (tabla de Credenciales) y la fila

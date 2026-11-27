@@ -82,7 +82,8 @@ export async function responderEncuesta(token, nivel, comentario) {
 }
 
 // Tickets ACTIVOS de un empleado y los resueltos por calificar, para quien
-// perdió el enlace de seguimiento
+// perdió el enlace de seguimiento. Sin `token` (Ciclo 22, S1): solo código,
+// título, estado y fecha.
 export async function buscarTicketsPorDni(dni) {
   const data = await invoke({ action: 'buscarPorDni', dni });
   return data.tickets;

@@ -22,7 +22,7 @@ function errorSql(code, message) {
   return { code, message };
 }
 
-const ACTOR = { user_id: 'u-jefe', user_email: 'jefe@materen.pe' };
+const ACTOR = { user_id: 'u-jefe', user_email: 'jefe@demo.test' };
 
 const equipoVivo = (db, id) => db.equipos.find((e) => e.id === id && !e.deleted_at);
 const asignacionActiva = (db, equipoId) => db.asignaciones_equipo.find((a) => a.equipo_id === equipoId && !a.fecha_fin);

@@ -80,11 +80,11 @@ describe.skipIf(!listoRestringido)('autorización — ASISTENTE sin permiso de m
   afterAll(cerrarSesion);
 
   it('lectura de licencias — sin el módulo, 0 filas', async () => {
-    await esperarSinAcceso('licencias');
+    await esperarSinAcceso('licencias', { filasVaciasValen: true });
   });
 
   it('lectura de asignaciones_licencia — sin el módulo, 0 filas', async () => {
-    await esperarSinAcceso('asignaciones_licencia');
+    await esperarSinAcceso('asignaciones_licencia', { filasVaciasValen: true });
   });
 
   it('creación de licencia — rechazada (with check tiene_permiso_modulo)', async () => {
@@ -241,11 +241,11 @@ describe.skipIf(!listoInactivo)('autorización — staff inactivo no puede opera
   // sesión válida, es_staff()/es_jefe() devuelven false (exigen activo=true)
   // y por lo tanto el trato real es idéntico al de un anónimo.
   it('lectura de empleados — inactivo tratado como sin sesión, 0 filas', async () => {
-    await esperarSinAcceso('empleados');
+    await esperarSinAcceso('empleados', { filasVaciasValen: true });
   });
 
   it('lectura de tickets — inactivo tratado como sin sesión, 0 filas', async () => {
-    await esperarSinAcceso('tickets');
+    await esperarSinAcceso('tickets', { filasVaciasValen: true });
   });
 
   it('RPC staff_nombres — rechazada para staff inactivo', async () => {

@@ -58,7 +58,7 @@ describe.skipIf(!listo)('autorización — anónimo no accede a datos internos',
     'problemas',
     'kb_articulos',
     'encuestas',
-  ])('lectura de "%s" — 0 filas o error', async (tabla) => {
+  ])('lectura de "%s" — rechazada por autorización (42501)', async (tabla) => {
     await esperarSinAcceso(tabla);
   });
 

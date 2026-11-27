@@ -36,7 +36,7 @@ describe('forma común de los reportes de la 117 (maqueta)', () => {
   for (const [id, fn] of Object.entries(REPORTES)) {
     it(`${id}: cabecera, secciones con filas de sus columnas y CSV rectangular`, () => {
       const r = fn(db(), 'u-jefe');
-      expect(r).toMatchObject({ reporte: id === 'inventario' ? 'inventario' : id, definiciones_version: 'reportes-2026-10-05', generado_por: { user_id: 'u-jefe', nombre: 'Alejandro Guevara' } });
+      expect(r).toMatchObject({ reporte: id === 'inventario' ? 'inventario' : id, definiciones_version: 'reportes-2026-10-05', generado_por: { user_id: 'u-jefe', nombre: 'Jefe Demo' } });
       expect(Array.isArray(r.avisos)).toBe(true);
       expect(r.secciones.length).toBeGreaterThan(0);
       for (const s of r.secciones) {

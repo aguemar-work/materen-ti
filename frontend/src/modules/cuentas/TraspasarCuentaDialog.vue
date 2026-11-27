@@ -31,6 +31,7 @@ const destinos = ref([]);
 const nuevoEmpleadoId = ref('');
 const notas = ref('');
 const password = ref('');
+const passwordVisible = ref(false);
 const cargando = ref(true);
 const guardando = ref(false);
 const error = ref('');
@@ -49,6 +50,12 @@ onMounted(async () => {
     cargando.value = false;
   }
 });
+
+// Al generar una contraseña se muestra, para que quien traspasa pueda anotarla.
+function generar() {
+  password.value = generarPassword();
+  passwordVisible.value = true;
+}
 
 async function confirmar() {
   if (!nuevoEmpleadoId.value) return;
@@ -107,7 +114,7 @@ async function confirmar() {
             <input
               :id="campoPassword.id"
               v-model="password"
-              type="text"
+              :type="passwordVisible ? 'text' : 'password'"
               class="campo__control"
               autocomplete="new-password"
               placeholder="Opcional"
@@ -120,9 +127,19 @@ async function confirmar() {
               title="Generar contraseña"
               aria-label="Generar contraseña"
               :disabled="guardando"
-              @click="password = generarPassword()"
+              @click="generar"
             >
               <i class="ti ti-refresh" aria-hidden="true"></i>
+            </button>
+            <button
+              class="icon-btn shrink-0"
+              type="button"
+              :title="passwordVisible ? 'Ocultar' : 'Mostrar'"
+              :aria-label="passwordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              :aria-pressed="passwordVisible"
+              @click="passwordVisible = !passwordVisible"
+            >
+              <i :class="passwordVisible ? 'ti ti-eye-off' : 'ti ti-eye'" aria-hidden="true"></i>
             </button>
           </div>
           <p class="campo__pie">Sin contraseña nueva, la cuenta queda marcada “Rotar contraseña”.</p>

@@ -14,8 +14,11 @@
 - **Naturaleza** y **Prioridad sugerida**: valores del sistema
   (`subcategorias_ticket.tipo_sugerido` y `prioridad_sugerida`). La prioridad
   «Crítica» se guarda como `urgente`.
-- **Nivel**, **Destino** y **Condición adicional de cierre**: el sistema no los
-  guarda; se trasladaron del cuadro original a la subcategoría equivalente.
+- **Nivel**: desde la migración 121 el sistema guarda un nivel sugerido por
+  subcategoría (`subcategorias_ticket.nivel_sugerido`; ver la nota 2); la columna
+  muestra el del cuadro original, trasladado a la subcategoría equivalente.
+- **Destino** y **Condición adicional de cierre**: el sistema no los guarda; se
+  trasladaron del cuadro original a la subcategoría equivalente.
 - **\*** = valor propuesto para una subcategoría que no estaba en el cuadro
   original: pendiente de confirmar.
 - ⚠️ = el sistema difiere del cuadro original; aquí se registra el valor del sistema.
@@ -83,10 +86,15 @@ lugar propio.
    «Desbloquear cuenta» como Solicitud (decisión de la 116); «Otro» entra como
    Solicitud y el técnico corrige el tipo si hace falta (reclasificar nunca cambia
    el tipo).
-2. **Nivel**: el sistema no lo sugiere por subcategoría. El técnico lo fija al
-   iniciar el ticket (`tickets.nivel_atencion`), que admite también N3.
+2. **Nivel**: desde la migración 121 (aplicada) cada subcategoría puede llevar un
+   nivel sugerido (`subcategorias_ticket.nivel_sugerido`; NULL = N1) que **Iniciar
+   precarga**; la 121 siembra N2 en Redes y Conectividad, Seguridad de la
+   Información y Videovigilancia, y el JEFE puede cambiarlo después. El técnico
+   sigue fijando el nivel al iniciar (`tickets.nivel_atencion`), que admite también
+   N3, y puede escalar o devolver por nivel (`escalar_ticket`). Las filas «N1 / N2»
+   del cuadro no tienen un valor único en el sistema.
 3. **Destino y condición de cierre**: el sistema no los guarda ni los valida. Con
-   la migración 120 (sin aplicar), al resolver el técnico escribe la solución, que
+   la migración 120 (aplicada el 2026-10-22), al resolver el técnico escribe la solución, que
    ve el solicitante, y en ella cita la condición cumplida (p. ej. el registro en
    KAPO Almacén, que es un sistema externo).
 4. Los nombres son los de la migración 116. Un renombre hecho después desde
