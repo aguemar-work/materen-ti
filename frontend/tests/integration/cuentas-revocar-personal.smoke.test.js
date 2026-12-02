@@ -39,25 +39,62 @@ if (!listo) {
 
 const PLATAFORMA_ID = '__test_ci_077__';
 const USUARIO = '__test_ci_077__@correo.test';
+const NOMBRE_EMPRESA = '__TEST_CI_077__ Empresa';
+const NOMBRES_EMPLEADO = '__TEST_CI_077__';
+const APELLIDOS_EMPLEADO = 'Fixture';
+
+// DNI propio de cada corrida (Ciclo 23, C3). Antes era fijo ('99999077'): una
+// sola corrida que no limpiara dejaba el DNI ocupado y TODAS las siguientes
+// fallaban con `empleados_dni_key` (pasó desde 2026-10-05). Ocho dígitos, como
+// exige `empleados_dni_formato`.
+const DNI_FIXTURE = `99${String(Date.now() % 1_000_000).padStart(6, '0')}`;
+
+// Borra por MARCADORES exactos de este archivo (no por el id guardado en memoria):
+// así barre también lo que dejó una corrida anterior que murió a medias y la
+// cuenta ya soft-eliminada por el propio test — no queremos basura de prueba ni
+// siquiera "borrada". Un fallo de limpieza se avisa (console.warn) en vez de
+// ignorarse: que quede basura tiene que verse en el log de CI.
+async function limpiarFixtures(db) {
+  const intentar = async (que, consulta) => {
+    const { error } = await consulta;
+    if (error) {
+      console.warn(`[integración] 077: no se pudo limpiar ${que}: ${error.message}`);
+    }
+  };
+  const { data: cuentas } = await db.from('cuentas').select('id').eq('plataforma_id', PLATAFORMA_ID);
+  const idsCuentas = (cuentas || []).map((c) => c.id);
+  if (idsCuentas.length) {
+    await intentar('asignaciones_cuenta', db.from('asignaciones_cuenta').delete().in('cuenta_id', idsCuentas));
+    await intentar('cuentas', db.from('cuentas').delete().in('id', idsCuentas));
+  }
+  await intentar('plataformas', db.from('plataformas').delete().eq('id', PLATAFORMA_ID));
+  // Empleados antes que empresas: empleados.empresa_id es ON DELETE RESTRICT.
+  await intentar(
+    'empleados',
+    db.from('empleados').delete().eq('nombres', NOMBRES_EMPLEADO).eq('apellidos', APELLIDOS_EMPLEADO),
+  );
+  await intentar('empresas', db.from('empresas').delete().eq('nombre', NOMBRE_EMPRESA));
+}
 
 describe.skipIf(!listo)('revocar_cuenta_personal (migración 077)', () => {
   let empresaId;
   let empleadoId;
-  const cuentasCreadas = []; // para limpieza final, incluida la soft-eliminada
 
   beforeAll(async () => {
     const { error: eLogin } = await getClient().auth.signInWithPassword({ email: EMAIL_JEFE, password: PASSWORD_JEFE });
     if (eLogin) throw new Error(`No se pudo iniciar sesión con la cuenta JEFE de prueba: ${eLogin.message}`);
 
     const db = getClient().database;
+    await limpiarFixtures(db); // residuo de corridas anteriores, si lo hay
+
     const { data: empresa, error: e1 } = await db
-      .from('empresas').insert([{ nombre: '__TEST_CI_077__ Empresa' }]).select('id').single();
+      .from('empresas').insert([{ nombre: NOMBRE_EMPRESA }]).select('id').single();
     if (e1) throw new Error(`No se pudo crear la empresa fixture: ${e1.message}`);
     empresaId = empresa.id;
 
     const { data: empleado, error: e2 } = await db
       .from('empleados')
-      .insert([{ nombres: '__TEST_CI_077__', apellidos: 'Fixture', dni: '99999077', empresa_id: empresaId }])
+      .insert([{ nombres: NOMBRES_EMPLEADO, apellidos: APELLIDOS_EMPLEADO, dni: DNI_FIXTURE, empresa_id: empresaId }])
       .select('id').single();
     if (e2) throw new Error(`No se pudo crear el empleado fixture: ${e2.message}`);
     empleadoId = empleado.id;
@@ -66,16 +103,7 @@ describe.skipIf(!listo)('revocar_cuenta_personal (migración 077)', () => {
   });
 
   afterAll(async () => {
-    const db = getClient().database;
-    // Hard delete real de todo lo creado (incluida la fila ya soft-eliminada
-    // por el propio test) — no queremos basura de prueba ni siquiera "borrada".
-    for (const cuentaId of cuentasCreadas) {
-      await db.from('asignaciones_cuenta').delete().eq('cuenta_id', cuentaId);
-      await db.from('cuentas').delete().eq('id', cuentaId);
-    }
-    await db.from('plataformas').delete().eq('id', PLATAFORMA_ID);
-    if (empleadoId) await db.from('empleados').delete().eq('id', empleadoId);
-    if (empresaId) await db.from('empresas').delete().eq('id', empresaId);
+    await limpiarFixtures(getClient().database);
     await getClient().auth.signOut();
   });
 
@@ -86,7 +114,6 @@ describe.skipIf(!listo)('revocar_cuenta_personal (migración 077)', () => {
       .insert([{ plataforma_id: PLATAFORMA_ID, usuario: USUARIO, tipo_cuenta: 'personal' }])
       .select('id').single();
     if (eC) throw new Error(`No se pudo crear la cuenta fixture: ${eC.message}`);
-    cuentasCreadas.push(cuenta.id);
 
     const { data: asignacion, error: eA } = await db
       .from('asignaciones_cuenta')
@@ -116,7 +143,6 @@ describe.skipIf(!listo)('revocar_cuenta_personal (migración 077)', () => {
       .insert([{ plataforma_id: PLATAFORMA_ID, usuario: USUARIO, tipo_cuenta: 'personal' }])
       .select('id').single();
     expect(error, `no se pudo recrear usuario+plataforma tras revocar_cuenta_personal: ${error?.message}`).toBeNull();
-    if (cuenta) cuentasCreadas.push(cuenta.id);
   });
 
   it('rechaza una cuenta tipo "reutilizable" sin tocar nada', async () => {
@@ -126,7 +152,6 @@ describe.skipIf(!listo)('revocar_cuenta_personal (migración 077)', () => {
       .insert([{ plataforma_id: PLATAFORMA_ID, usuario: `reutilizable-${USUARIO}`, tipo_cuenta: 'reutilizable' }])
       .select('id').single();
     if (eC) throw new Error(`No se pudo crear la cuenta reutilizable fixture: ${eC.message}`);
-    cuentasCreadas.push(cuenta.id);
 
     const { data: asignacion, error: eA } = await db
       .from('asignaciones_cuenta')
