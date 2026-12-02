@@ -43,18 +43,25 @@ const NOMBRE_EMPRESA = '__TEST_CI_077__ Empresa';
 const NOMBRES_EMPLEADO = '__TEST_CI_077__';
 const APELLIDOS_EMPLEADO = 'Fixture';
 
-// DNI propio de cada corrida (Ciclo 23, C3). Antes era fijo ('99999077'): una
-// sola corrida que no limpiara dejaba el DNI ocupado y TODAS las siguientes
-// fallaban con `empleados_dni_key` (pasó desde 2026-10-05). Ocho dígitos, como
-// exige `empleados_dni_formato`.
+// DNI del fixture, solo para cuando hay que CREARLO (ocho dígitos, como exige
+// `empleados_dni_formato`).
 const DNI_FIXTURE = `99${String(Date.now() % 1_000_000).padStart(6, '0')}`;
 
-// Borra por MARCADORES exactos de este archivo (no por el id guardado en memoria):
-// así barre también lo que dejó una corrida anterior que murió a medias y la
-// cuenta ya soft-eliminada por el propio test — no queremos basura de prueba ni
-// siquiera "borrada". Un fallo de limpieza se avisa (console.warn) en vez de
-// ignorarse: que quede basura tiene que verse en el log de CI.
-async function limpiarFixtures(db) {
+// El empleado y la empresa de prueba son PERMANENTES: se buscan por marcador y,
+// solo si no existen, se crean una vez. NO se borran (Ciclo 23, C3).
+//
+// Por qué no se pueden borrar: desde la migración 102 todo INSERT en `empleados`
+// escribe una fila en `empleado_eventos` (trigger `evento_empleado_cambios`), que
+// es inmutable (`trg_empleado_eventos_inmutable`) y referencia al empleado sin
+// ON DELETE: el empleado ya no admite DELETE físico ni de la cuenta JEFE ni de
+// project_admin, y la empresa queda retenida por `empleados.empresa_id` (RESTRICT).
+// Además, un DELETE bloqueado por RLS o por FK no lanza error en este SDK. El
+// cleanup anterior fallaba en silencio y dejó un empleado vivo desde 2026-10-05;
+// con un DNI nuevo por corrida habría dejado uno más por CADA corrida de CI.
+//
+// Lo que sí se limpia en cada corrida (cuentas, asignaciones y plataforma de
+// prueba) se borra por marcador, y un fallo se avisa en vez de ignorarse.
+async function limpiarCuentasDePrueba(db) {
   const intentar = async (que, consulta) => {
     const { error } = await consulta;
     if (error) {
@@ -68,16 +75,41 @@ async function limpiarFixtures(db) {
     await intentar('cuentas', db.from('cuentas').delete().in('id', idsCuentas));
   }
   await intentar('plataformas', db.from('plataformas').delete().eq('id', PLATAFORMA_ID));
-  // Empleados antes que empresas: empleados.empresa_id es ON DELETE RESTRICT.
-  await intentar(
-    'empleados',
-    db.from('empleados').delete().eq('nombres', NOMBRES_EMPLEADO).eq('apellidos', APELLIDOS_EMPLEADO),
-  );
-  await intentar('empresas', db.from('empresas').delete().eq('nombre', NOMBRE_EMPRESA));
+}
+
+// Devuelve el id del empleado fixture permanente; lo crea (con su empresa) solo
+// la primera vez. Si hubiera más de uno, toma el más antiguo.
+async function obtenerEmpleadoFixture(db) {
+  const { data: existentes, error: eBusca } = await db
+    .from('empleados')
+    .select('id')
+    .eq('nombres', NOMBRES_EMPLEADO)
+    .eq('apellidos', APELLIDOS_EMPLEADO)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: true })
+    .limit(1);
+  if (eBusca) throw new Error(`No se pudo buscar el empleado fixture: ${eBusca.message}`);
+  if (existentes?.length) return existentes[0].id;
+
+  const { data: empresas, error: eEmp } = await db
+    .from('empresas').select('id').eq('nombre', NOMBRE_EMPRESA).order('created_at', { ascending: true }).limit(1);
+  if (eEmp) throw new Error(`No se pudo buscar la empresa fixture: ${eEmp.message}`);
+  let empresaId = empresas?.[0]?.id;
+  if (!empresaId) {
+    const { data: empresa, error: e1 } = await db
+      .from('empresas').insert([{ nombre: NOMBRE_EMPRESA }]).select('id').single();
+    if (e1) throw new Error(`No se pudo crear la empresa fixture: ${e1.message}`);
+    empresaId = empresa.id;
+  }
+  const { data: empleado, error: e2 } = await db
+    .from('empleados')
+    .insert([{ nombres: NOMBRES_EMPLEADO, apellidos: APELLIDOS_EMPLEADO, dni: DNI_FIXTURE, empresa_id: empresaId }])
+    .select('id').single();
+  if (e2) throw new Error(`No se pudo crear el empleado fixture: ${e2.message}`);
+  return empleado.id;
 }
 
 describe.skipIf(!listo)('revocar_cuenta_personal (migración 077)', () => {
-  let empresaId;
   let empleadoId;
 
   beforeAll(async () => {
@@ -85,25 +117,13 @@ describe.skipIf(!listo)('revocar_cuenta_personal (migración 077)', () => {
     if (eLogin) throw new Error(`No se pudo iniciar sesión con la cuenta JEFE de prueba: ${eLogin.message}`);
 
     const db = getClient().database;
-    await limpiarFixtures(db); // residuo de corridas anteriores, si lo hay
-
-    const { data: empresa, error: e1 } = await db
-      .from('empresas').insert([{ nombre: NOMBRE_EMPRESA }]).select('id').single();
-    if (e1) throw new Error(`No se pudo crear la empresa fixture: ${e1.message}`);
-    empresaId = empresa.id;
-
-    const { data: empleado, error: e2 } = await db
-      .from('empleados')
-      .insert([{ nombres: NOMBRES_EMPLEADO, apellidos: APELLIDOS_EMPLEADO, dni: DNI_FIXTURE, empresa_id: empresaId }])
-      .select('id').single();
-    if (e2) throw new Error(`No se pudo crear el empleado fixture: ${e2.message}`);
-    empleadoId = empleado.id;
-
+    await limpiarCuentasDePrueba(db); // residuo de una corrida anterior, si lo hay
+    empleadoId = await obtenerEmpleadoFixture(db);
     await db.from('plataformas').upsert([{ id: PLATAFORMA_ID, nombre: '__TEST_CI_077__ Plataforma' }]);
   });
 
   afterAll(async () => {
-    await limpiarFixtures(getClient().database);
+    await limpiarCuentasDePrueba(getClient().database);
     await getClient().auth.signOut();
   });
 
