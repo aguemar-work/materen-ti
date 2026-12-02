@@ -29,8 +29,11 @@ if (!listo) {
   );
 }
 
+// El reporte de tickets (115) recibe fechas de calendario 'YYYY-MM-DD', no
+// instantes ISO: el servidor arma el rango en hora de Lima.
 const hoy = new Date();
 const hace30dias = new Date(hoy.getTime() - 30 * 24 * 60 * 60 * 1000);
+const aFecha = (d) => d.toISOString().slice(0, 10);
 
 // Un caso por cada select() con embed (o familia de embeds) fuera de
 // tickets.js — agrupados por el dominio que los define en domains/*.js.
@@ -49,10 +52,12 @@ const CASOS = [
     () => insforgeApi.listStaff()],
   ['problemas: tickets->categorias_ticket (categorías recurrentes)',
     () => insforgeApi.listCategoriasRecurrentes()],
-  ['reportes de tickets: empleados + categorias_ticket (SELECT_CREADOS)',
-    () => insforgeApi.obtenerReporteTickets({ desde: hace30dias.toISOString(), hasta: hoy.toISOString(), asignadoA: '' })],
-  ['dashboard: pendientes (plataformas, empleados, equipos, empresas)',
-    () => insforgeApi.listPendientes()],
+  ['reportes de tickets: RPC reporte_tickets (115), un período de 30 días',
+    () => insforgeApi.obtenerReporteTickets({ desde: aFecha(hace30dias), hasta: aFecha(hoy) })],
+  // `listPendientes` y sus hermanos se retiraron el 2026-10-03: el Inicio lee todo
+  // de la RPC `dashboard_resumen` (103) con una sola llamada (api/domains/dashboard.js).
+  ['dashboard: resumen del Inicio (RPC dashboard_resumen, 103)',
+    () => insforgeApi.getResumen()],
   ['dashboard: búsqueda global (empresas, plataformas, tipos_equipo)',
     () => insforgeApi.buscarGlobal('te')],
   ['tickets: listado (empleados, categorias_ticket, subcategorias_ticket)',
