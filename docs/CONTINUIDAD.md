@@ -156,7 +156,8 @@ enlazada (`.insforge/`). Tres rutas candidatas (plan §7.6):
 | CLI desde la máquina del desarrollador | `INSFORGE_CLI_CWD=<carpeta enlazada> npm run verify:db` | **La única ruta verificada hoy** |
 
 Mientras la ruta (a), (b) o (c) no esté verificada, el gate real es local: `npm run verify:db` antes de cada
-push (casilla del PR template) y el job `drift-esquema` queda como aviso, no como required.
+push (casilla del PR template). El job `drift-esquema` se retiró de CI en el Ciclo 23 (C8): en el runner el CLI no
+autentica y el job terminaba en verde sin haber consultado la base.
 
 Todas las rutas comparten una sola función, `consultarSql(sql)`, por lo que cambiar de transporte no
 toca la lógica de `snapshot-esquema.mjs` ni de `deploy.mjs`. Restricciones del CLI que aplican a todas las
@@ -168,8 +169,8 @@ consultas de una línea: sin saltos de línea, sin `$$`, sin comillas dobles y s
 - [ ] Activar los respaldos de plataforma en el panel de InsForge y verificar que `system.database_backups` ya no esté vacía.
 - [ ] Confirmar RPO 24 h / RTO 4 h, o fijar otros.
 - [ ] Confirmar que `CRED_KEY_V2`, `CRED_KEY_LEGACY` y `CRED_KEY_SENSIBLE` están en su gestor de contraseñas y en una segunda copia.
-- [ ] Cargar los secrets de GitHub Actions: `INSFORGE_ACCESS_TOKEN`, `INSFORGE_PROJECT_ID`, `INSFORGE_PROJECT_URL`, `INSFORGE_API_KEY` (para el transporte HTTP; valorar el riesgo de una clave admin en CI), `INSFORGE_FUNCTIONS_URL` (opcional) y los `VITE_INSFORGE_*` que ya pide `test-integration`.
-- [ ] Una vez que `drift-esquema` corra en verde con transporte real: marcarlo como check requerido en la protección de `main`.
+- [ ] Cargar los secrets de GitHub Actions que sí usa CI: los `VITE_INSFORGE_*` y `INSFORGE_TEST_*` que pide `test-integration`. (`INSFORGE_ACCESS_TOKEN` e `INSFORGE_PROJECT_ID` ya no los lee ningún job desde el Ciclo 23; `INSFORGE_PROJECT_URL` e `INSFORGE_API_KEY` solo harían falta si el drift vuelve a CI, ver el punto siguiente.)
+- [ ] (Ciclo 23, C8) Decidir si el drift vuelve a CI: exige cargar `INSFORGE_PROJECT_URL` + `INSFORGE_API_KEY` (clave de administración) como secrets y verificar el transporte HTTP. Hoy el gate es `npm run verify:db` local.
 - [ ] Anotar el enlace a la página de estado de InsForge y de Vercel.
 - [ ] Preparar e imprimir el acta física en blanco y la hoja de cálculo de contingencia.
 - [ ] Hacer la primera restauración probada (sección 4) y registrar el tiempo.

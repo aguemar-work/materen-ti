@@ -14,6 +14,11 @@
 # C1/D8-A): el CLI de InsForge no autentica en el runner (C13-e). Son un paso
 # manual antes de aplicar una migración; ver el comentario donde estaba el job.
 #
+# El drift de esquema (`docs/esquema/snapshot.json` contra producción) YA NO se verifica en
+# CI (Ciclo 23, C8): el job `drift-esquema` terminaba en verde sin haber consultado la
+# base (el CLI no autentica en el runner, C13-e), lo que daba una falsa seguridad. El gate
+# es `npm run verify:db` desde la máquina del desarrollador, antes de cada push.
+#
 # El job `resumen-verificacion` consolida el estado real del smoke, y el
 # schedule semanal (`secrets-smoke-pendientes`) sigue fallando duro si los
 # secrets siguen ausentes — recordatorio forzado para que esto no quede
@@ -35,10 +40,9 @@ on:
     # que los secrets de smoke test siguen sin cargarse — ver job
     # `secrets-smoke-pendientes` más abajo.
     - cron: '0 8 * * 1'
-    # Todos los días 09:17 UTC (04:17 Lima): job `drift-esquema` (snapshot de
-    # esquema vs producción). Ojo: un cron dispara TODOS los jobs con
-    # `github.event_name == 'schedule'`, incluido `secrets-smoke-pendientes`.
-    - cron: '17 9 * * *'
+    # (El cron diario de las 09:17 UTC se retiró en el Ciclo 23, C8: existía solo para
+    # `drift-esquema`, ya retirado. Un cron dispara TODOS los jobs de `schedule`, así que
+    # sin motivo solo repetía a diario un CI completo contra producción.)
 
 permissions:
   contents: read
@@ -215,12 +219,11 @@ jobs:
     runs-on: ubuntu-latest
     env:
       INSFORGE_TEST_STAFF_EMAIL: ${{ secrets.INSFORGE_TEST_STAFF_EMAIL }}
-      INSFORGE_ACCESS_TOKEN: ${{ secrets.INSFORGE_ACCESS_TOKEN }}
     steps:
       - name: Fallar si los secrets de smoke test siguen sin cargarse
         run: |
-          if [ -z "$INSFORGE_TEST_STAFF_EMAIL" ] || [ -z "$INSFORGE_ACCESS_TOKEN" ]; then
-            echo "::error::Siguen sin existir los secrets de smoke test (INSFORGE_TEST_STAFF_EMAIL/PASSWORD, INSFORGE_ACCESS_TOKEN, INSFORGE_PROJECT_ID, VITE_INSFORGE_*) — ver README 'CI: secrets del smoke de integración'. Este recordatorio semanal falla a propósito hasta que se carguen."
+          if [ -z "$INSFORGE_TEST_STAFF_EMAIL" ]; then
+            echo "::error::Siguen sin existir los secrets de smoke test (INSFORGE_TEST_STAFF_EMAIL/PASSWORD y VITE_INSFORGE_*) — ver README 'CI: secrets del smoke de integración'. Este recordatorio semanal falla a propósito hasta que se carguen."
             exit 1
           fi
           echo "Secrets cargados — este recordatorio ya no debería seguir corriendo en rojo; considerar quitar el schedule si test-integration ya es un required check real."
@@ -230,78 +233,12 @@ jobs:
   # `origin/main` ni aprobación, y salteaba scripts/deploy.mjs. Todo despliegue
   # va por `node scripts/deploy.mjs migracion|function`.)
 
-  # Drift de esquema (Plan Ciclo 21 §7.6, H1-9): compara el catálogo VIVO de
-  # producción (policies, triggers, funciones, constraints, índices, columnas,
-  # tablas/RLS, vistas) con docs/esquema/snapshot.json. Un drift = alguien tocó
-  # producción sin migración, o una migración commiteada no se aplicó (lo que
-  # pasó con 086-089). Dispara en push a main, en el cron diario y a demanda.
-  # No corre en PR: el snapshot de un PR se actualiza desde la branch de pruebas
-  # (npm run snapshot) y se comitea junto con la migración.
-  #
-  # LÍMITE CONOCIDO — transporte SQL en CI (hallazgo C13-e, HISTORIAL-AUDITORIAS):
-  # el CLI de InsForge ignora INSFORGE_ACCESS_TOKEN (requireAuth() solo mira
-  # ~/.insforge/credentials.json y cae a OAuth interactivo) y además necesita la
-  # carpeta enlazada (.insforge/), que el runner no tiene. Por eso este job elige:
-  #   1. INSFORGE_PROJECT_URL + INSFORGE_API_KEY -> transporte HTTP directo al
-  #      endpoint de SQL (el mismo que usa `db query` por dentro). NO está
-  #      verificado contra el servicio real (requiere la clave admin del proyecto,
-  #      que hay que cargar como secret) y esa clave NO es de solo lectura.
-  #   2. Solo INSFORGE_ACCESS_TOKEN + INSFORGE_PROJECT_ID -> intenta el CLI con un
-  #      tope de 5 min (si no se queda esperando 25 min el OAuth). Se espera que
-  #      falle por C13-e: en ese caso emite ::warning:: y termina en verde SIN
-  #      haber verificado nada (queda dicho en el resumen del run).
-  #   3. Sin ninguno de los secrets: ::warning:: y exit 0.
-  # Mientras no corra de verdad (rutas 1), el gate real es local: `npm run verify:db`
-  # antes de cada push (PR template). No se puede marcar como required desde acá:
-  # hacerlo (Settings > Branches > required checks) es del dueño, y solo cuando el
-  # job haya corrido en verde con transporte real.
-  drift-esquema:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      INSFORGE_ACCESS_TOKEN: ${{ secrets.INSFORGE_ACCESS_TOKEN }}
-      INSFORGE_PROJECT_ID: ${{ secrets.INSFORGE_PROJECT_ID }}
-      INSFORGE_PROJECT_URL: ${{ secrets.INSFORGE_PROJECT_URL }}
-      INSFORGE_API_KEY: ${{ secrets.INSFORGE_API_KEY }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - name: Verificar drift contra docs/esquema/snapshot.json
-        run: |
-          if [ -n "$INSFORGE_PROJECT_URL" ] && [ -n "$INSFORGE_API_KEY" ]; then
-            modo=http
-            export INSFORGE_SQL_TRANSPORT=http
-          elif [ -n "$INSFORGE_ACCESS_TOKEN" ] && [ -n "$INSFORGE_PROJECT_ID" ]; then
-            modo=cli
-          else
-            echo "::warning::Sin secrets de InsForge (INSFORGE_PROJECT_URL + INSFORGE_API_KEY, o INSFORGE_ACCESS_TOKEN + INSFORGE_PROJECT_ID): se omite la verificación de drift. Este check NO verificó nada."
-            echo "## ⚠ DRIFT DE ESQUEMA: NO EJECUTADO" >> "$GITHUB_STEP_SUMMARY"
-            echo "Faltan los secrets de InsForge. Este check pasó en verde sin verificar nada real; el gate sigue siendo local: npm run verify:db." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          set +e
-          timeout 300 node scripts/snapshot-esquema.mjs --verificar > drift.txt 2>&1
-          rc=$?
-          set -e
-          cat drift.txt
-          if [ "$rc" -eq 0 ]; then
-            echo "## ✓ Drift de esquema: sin diferencias (transporte $modo)" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          if [ "$rc" -eq 1 ]; then
-            echo "::error::Drift de esquema: el catálogo de producción no coincide con docs/esquema/snapshot.json (ver el log)."
-            { echo "## ✗ DRIFT DE ESQUEMA (transporte $modo)"; echo '```'; head -c 60000 drift.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          # rc 2 (sin conexión / sin sesión), 124 (timeout) u otro: no se pudo consultar.
-          if [ "$modo" = "cli" ]; then
-            echo "::warning::El CLI no pudo consultar la base en CI (hallazgo C13-e: ignora INSFORGE_ACCESS_TOKEN). El drift NO se verificó; cargar INSFORGE_PROJECT_URL + INSFORGE_API_KEY para usar el transporte HTTP."
-            echo "## ⚠ DRIFT DE ESQUEMA: NO VERIFICADO (el CLI no funciona en CI, C13-e)" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          echo "::error::El transporte HTTP no pudo consultar la base (código $rc): revisar INSFORGE_PROJECT_URL/INSFORGE_API_KEY y el endpoint (transporte no verificado, ver docs/CONTINUIDAD.md)."
-          { echo "## ✗ DRIFT DE ESQUEMA: transporte HTTP falló (código $rc)"; echo '```'; head -c 20000 drift.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          exit 1
+  # (El job `drift-esquema` se retiró en el Ciclo 23, C8. Comparaba el catálogo vivo de
+  # producción con docs/esquema/snapshot.json, pero en el runner el CLI de InsForge ignora
+  # INSFORGE_ACCESS_TOKEN y cae a OAuth interactivo (C13-e): la consulta nunca se hacía y el
+  # job terminaba en verde con un aviso («El drift NO se verificó»). Una verificación que
+  # aprueba sin verificar es peor que ninguna. La alternativa —el transporte HTTP de
+  # scripts/lib/insforge-sql.mjs con INSFORGE_PROJECT_URL + INSFORGE_API_KEY— exige guardar
+  # la clave de ADMINISTRACIÓN del proyecto en GitHub, y nunca llegó a cargarse. Gate real:
+  # `npm run verify:db` (0 diferencias) desde la máquina del desarrollador antes de cada
+  # push; ver docs/CONTINUIDAD.md §6.)
