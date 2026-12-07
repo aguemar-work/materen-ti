@@ -51,8 +51,8 @@ jobs:
       ANON_KEY: ${{ secrets.VITE_INSFORGE_ANON_KEY }}
       INSFORGE_API_KEY: ${{ secrets.INSFORGE_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
 
@@ -124,7 +124,7 @@ jobs:
           exit 0
 
       - name: Abrir o actualizar el issue de incidente
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const fs = require('fs');
