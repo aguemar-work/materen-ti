@@ -384,16 +384,23 @@ La anon key se obtiene con `npx @insforge/cli secrets get ANON_KEY` (requiere
 
 ## CI: secrets del smoke de integración
 
-**Actualización (2026-09-26) — P0-04 resuelto**: las 5 cuentas de staff
-dedicadas a CI (la genérica + las 4 de pruebas negativas de autorización)
-están creadas, correctamente configuradas y sus secrets cargados en GitHub
-Actions — `test-integration` corrió por primera vez de verdad contra el
-backend real. Al hacerlo, salieron a la luz 2 bugs de test que llevaban
-documentados desde agosto sin haberse visto correr nunca en CI
+**Actualización (2026-09-26) — P0-04, provisión**: las cuentas de staff
+dedicadas a CI (la genérica y las de pruebas negativas de autorización) se
+crearon y sus secrets se cargaron en GitHub Actions, y `test-integration`
+empezó a correr contra el backend real. Al hacerlo salieron 2 bugs de test que
+llevaban documentados desde agosto sin haberse visto correr
 (`ENTREGACREAR-TEST-BUG` y `ACCESOS-SENSIBLES-UPDATE-DELETE-TEST`, ver
-`docs/HISTORIAL-AUDITORIAS.md` Ciclo 14) — ya corregidos en
-`autorizacion-roles.smoke.test.js`. El resto de esta sección se conserva
-como referencia de cómo se provisionó cada cuenta.
+`docs/HISTORIAL-AUDITORIAS.md` Ciclo 14).
+
+**Corrección (2026-12-07, Ciclo 23): tener los secrets no es tener el job en
+verde.** `test-integration` estuvo en rojo en cada corrida desde al menos
+2026-10-20, por causas distintas de los secrets: pruebas que citaban métodos ya
+retirados, un empleado de prueba que seguía vivo (desde la migración 102 un
+empleado no se puede borrar) y una cuenta con el correo sin verificar. El
+estado real se lee en la pestaña Actions o en la API pública de Actions del
+repositorio, no en esta sección; ver
+`docs/auditorias/ciclo-23/PLAN-DE-MEJORA.md` §2b. El resto de esta sección se
+conserva como referencia de cómo se provisionó cada cuenta.
 
 `test-integration` (`.github/workflows/ci.yml`) corre los smoke tests de
 `tests/integration/*.test.js` contra el backend real de InsForge — la única
@@ -448,12 +455,13 @@ Ciclo 23: el CLI no autentica en el runner; son un paso manual), y el
 recordatorio semanal (`secrets-smoke-pendientes`, `on: schedule`) sigue
 fallando a propósito mientras los secrets no existan.
 
-**Pendiente aparte, no cubierto por este cambio**: marcar `test-integration`
-como *required status check* en la
-protección de la rama `main` (GitHub → Settings → Branches) — hoy `main` no
-tiene ninguna regla de protección configurada, así que aunque el job falle,
-nada impide mergear igual. Eso requiere una decisión y acción del usuario en
-la configuración del repositorio, no un cambio de código.
+**Protección de `main` (comprobado el 2026-12-07):** la rama exige un pull
+request y 2 checks de estado, pero la cuenta del dueño puede saltarse esas
+reglas y cada `git push` a `main` lo hace («Bypassed rule violations»). Por
+eso, hoy, un CI en rojo no impide que un cambio entre. Quitar el bypass o
+mantenerlo es una decisión del dueño (D7 del Ciclo 23) y solo tiene sentido
+cuando CI esté en verde de verdad; es una configuración del repositorio, no
+un cambio de código.
 
 ### Cuentas adicionales para las pruebas negativas de autorización (opcionales)
 
@@ -462,12 +470,17 @@ Desde 2026-08-18 (Ciclo 11), `tests/integration/` tiene dos archivos más:
 - **`autorizacion-anonima.smoke.test.js`** — no necesita ninguna cuenta
   nueva, solo `VITE_INSFORGE_URL`/`VITE_INSFORGE_ANON_KEY` (los mismos de
   arriba). Corre siempre que esos dos existan.
-- **`autorizacion-roles.smoke.test.js`** — necesita hasta 4 cuentas de staff
+- **`autorizacion-roles.smoke.test.js`** — necesita hasta 5 cuentas de staff
   dedicadas **distintas** de la cuenta genérica del paso 1 de arriba. **No
-  son obligatorias**: a diferencia de los 4 secrets de arriba, si faltan
-  estas el job sigue en verde (cada bloque se omite con `console.warn`, no
-  con `::error::`). Cada una habilita un bloque de pruebas por separado —
-  se pueden ir agregando de una a la vez:
+  son obligatorias para que el job corra**: a diferencia de los 4 secrets de
+  arriba, si faltan estas, cada bloque se omite con `console.warn`, no con
+  `::error::`. **Pero una cuenta cuyo secret SÍ está cargado tiene que
+  funcionar**: si no puede iniciar sesión, su bloque falla y el job queda en
+  rojo (es lo que pasó en el Ciclo 23 con la cuenta 2). Cada una habilita un
+  bloque de pruebas por separado — se pueden ir agregando de una a la vez.
+  **En todas: el correo debe quedar verificado** (si no, el inicio de sesión
+  responde «Email verification required»; verificarlo en el dashboard de
+  InsForge, Authentication → Users).
   1. `INSFORGE_TEST_ASISTENTE_SIN_MODULO_EMAIL`/`_PASSWORD` — cuenta creada y
      activada igual que la genérica, pero con una diferencia importante:
      **por el default "opt-out" de las migraciones 056/060, toda cuenta
@@ -477,14 +490,25 @@ Desde 2026-08-18 (Ciclo 11), `tests/integration/` tiene dos archivos más:
      `equipos-fotos` sin gate de módulo) y el permiso "Ver contraseñas" a
      propósito. Sin ese paso manual, esta cuenta no sirve como caso
      negativo (se comportaría igual que la genérica).
-  2. `INSFORGE_TEST_STAFF_INACTIVO_EMAIL`/`_PASSWORD` — crear el usuario
+  2. `INSFORGE_TEST_ASISTENTE_SIN_MODULO_CON_CREDENCIALES_EMAIL`/`_PASSWORD`
+     — cuenta distinta de la anterior, **activada** y con el correo verificado,
+     a la que se le **revocan solo los módulos "Licencias" y "Correos"** y se le
+     deja intacto "Ver contraseñas" (nace otorgado, migración 060). Sirve para
+     aislar `tienePermisoModulo()` de `tienePermisoCredenciales()` en
+     `functions/credenciales.ts`: la cuenta 1 tiene ambos revocados y siempre se
+     rechaza en el primer gate. Sin la revocación de módulos, el bloque no
+     ejercita lo que dice.
+  3. `INSFORGE_TEST_STAFF_INACTIVO_EMAIL`/`_PASSWORD` — crear el usuario
      desde el dashboard y **no activarlo**. Es la más simple: activo=false
      ya es el estado de alta por defecto (migración 018).
-  3. `INSFORGE_TEST_JEFE_CON_FILA_EMAIL`/`_PASSWORD` y
+  4. `INSFORGE_TEST_JEFE_CON_FILA_EMAIL`/`_PASSWORD` y
      `INSFORGE_TEST_JEFE_SIN_FILA_EMAIL`/`_PASSWORD` — dos cuentas JEFE
-     reales (no ASISTENTE). La más costosa de las cuatro: crear dos cuentas
-     con rol JEFE es una decisión organizativa, no solo un checkbox de CI;
-     evaluar si vale la pena antes de provisionarlas.
+     reales (no ASISTENTE). La más costosa: crear dos cuentas con rol JEFE es
+     una decisión organizativa, no solo un checkbox de CI; evaluar si vale la
+     pena antes de provisionarlas. La cuenta `JEFE_CON_FILA` también la usa
+     `cuentas-revocar-personal.smoke.test.js`, que deja un empleado y una
+     empresa de prueba **permanentes** (`__TEST_CI_077__`): un empleado ya no
+     se puede borrar y el test los reutiliza en lugar de crear otros.
 
 ## Backend: migraciones y función
 

@@ -244,8 +244,8 @@ URL real y el DSN de Sentry), `.insforge/project.json`, `frontend/dist/**`,
   con `npm run snapshot` en el mismo PR).
 - `npm run typecheck:functions` (raíz; requiere Deno — no usar `tsc`).
 - `cd frontend && npm test` — 0 fallas. Los smoke de integración que se saltan
-  lo hacen por secrets/cuentas que no están en el entorno local, no por estar rotos
-  (P0-04 está resuelto desde 2026-09-26: las cuentas de CI existen).
+  lo hacen por secrets/cuentas que no están en el entorno local, no por estar rotos.
+  Un verde de CI no se da por bueno sin mirar qué verificó (ver `test-integration` abajo).
 - `cd frontend && npx vite build`.
 - `node scripts/patrones-ui.mjs` (raíz): modal a mano, `<img>` sin `alt`,
   botón solo-ícono sin nombre accesible y las reglas de la versión "Expediente"
@@ -255,7 +255,13 @@ URL real y el DSN de Sentry), `.insforge/project.json`, `frontend/dist/**`,
 - `npm run test:integration` (frontend) contra el backend real: requiere los
   secrets `VITE_INSFORGE_URL`, `VITE_INSFORGE_ANON_KEY`,
   `INSFORGE_TEST_STAFF_EMAIL/PASSWORD` (cuenta dedicada a CI). En CI, el job
-  `test-integration` falla a propósito si falta alguno (P0-04, cerrado el 2026-09-26: hoy corren de verdad).
+  `test-integration` falla a propósito si falta alguno. **Que los secrets y las cuentas existan (P0-04, provisión) no
+  significa que el job esté en verde**: estuvo en rojo en cada corrida desde al menos 2026-10-20 (pruebas que citaban
+  métodos retirados, un empleado de prueba que ya no se podía borrar y una cuenta de pruebas con el correo sin
+  verificar; ver `docs/auditorias/ciclo-23/PLAN-DE-MEJORA.md` §2b). El estado real se lee en Actions o en la API
+  pública del repositorio (`.../actions/runs?branch=main`), no en esta línea. Las pruebas de `tests/integration/` solo
+  corren con secrets, así que `tests/integration-metodos-vigentes.test.js` (sin secrets) exige que citen métodos que
+  existen. Los fixtures de prueba son permanentes: desde la migración 102 un empleado no se puede borrar.
 - `node scripts/test-db.mjs`: invariantes de triggers (SQL con rollback). **Corre contra producción y solo a mano**
   (carpeta enlazada y `insforge login` hechos; escribe y revierte, las secuencias no se revierten): **no corre en CI**
   desde el Ciclo 23 (el CLI no autentica en el runner, C13-e) y aborta si el CLI no responde en 120 s
