@@ -198,7 +198,7 @@ pantalla. Las reglas 1 a 13 **se mantienen**; estas 12 se suman.
     dejan de ser colores de prioridad. Resuelve la colisión estado ↔
     prioridad sin ampliar la paleta: lo que separa a la prioridad de un
     estado neutro es la tipografía de rango (`AppTag rango`, mayúsculas
-    semibold con tracking), y `tests/tonos.test.js` impide que la clase de una
+    semibold con tracking), y `frontend/tests/tonos.test.js` impide que la clase de una
     prioridad coincida con la de un estado de ticket.
 25. **Copy de registro.** Impersonal y de usted (como en §5); además sin
     signos de exclamación ni "¡Listo!", "Genial", "Bienvenido"; verbos de
@@ -229,7 +229,7 @@ Reglas: un estado de ticket y una prioridad nunca comparten clase (§regla 24);
 histórico (`success`, `warning`, `danger`, `purple`, `sky`, `teal`, `neutral`);
 el color nunca es el único portador del significado (texto siempre presente;
 en impresión todo tag es texto con borde). Un estado nuevo se agrega en
-`core/tonos.js` **y** en su `core/dominio-*.js`; `tests/tonos.test.js` falla
+`core/tonos.js` **y** en su `core/dominio-*.js`; `frontend/tests/tonos.test.js` falla
 si algún estado queda sin tono. Un valor desconocido de la base cae a
 `neutro`.
 
@@ -312,7 +312,7 @@ una decisión para pedir, no para completar.
 - **Estructura del menú**: `components/shared/navegacion.js` (`AREAS_NAV`),
   única fuente para el sidebar y para las migas (`migasDeRuta`). Un ítem
   nuevo se agrega ahí, nunca en dos lados. Los ocho ítems con `modulo` salen de
-  `core/modulos.js` (`tests/modulos-unicos.test.js` los compara con el CHECK de
+  `core/modulos.js` (`frontend/tests/modulos-unicos.test.js` los compara con el CHECK de
   `staff_modulos_permisos` y con los guards del router). Grupos desde el
   2026-10-01: Inicio · Mesa de ayuda (Tickets, Conocimiento, Problemas) ·
   Personas (Empleados, Solicitudes, Encuestas) · Custodia (Equipos, Licencias, Correos) ·
@@ -397,7 +397,7 @@ Plataformas) solo tiene buscador: no hay nada que filtrar.
   Limpiar) seguidas de lo que agregue la vista (Tabla/Triage en Tickets). Si
   no entra, las vistas se deslizan; nunca se parte en dos filas. En móvil:
   buscador, Filtros y vistas (deslizables), cada uno en su fila.
-  `tests/vistas-en-barra.test.js` exige ese orden en todo listado.
+  `frontend/tests/vistas-en-barra.test.js` exige ese orden en todo listado.
 - **Vistas** (`AppVistas en-barra`): las 3–6 preguntas diarias de esa lista, a un
   clic y con su conteo (el conteo respeta búsqueda y chips, no la vista
   elegida: dice cuántas filas va a mostrar esa pestaña). Reemplazan al

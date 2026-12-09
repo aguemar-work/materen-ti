@@ -13,7 +13,9 @@
 | --- | --- |
 | Migraciones aplicadas | `public.schema_migrations` + último número en `migrations/` |
 | Esquema vivo (policies, triggers, funciones, índices) | `docs/esquema/snapshot.json` (`npm run verify:db`) |
-| Continuidad y recuperación | `docs/CONTINUIDAD.md` |
+| Continuidad, respaldos y estado del backend (cierre de InsForge, 2026-12-08) | `docs/CONTINUIDAD.md` |
+| Índice de toda la documentación y reglas para mantenerla | `docs/INDICE.md` |
+| Arranque local (frontend/.env, `npm run dev`, verificar el backend) | `docs/GUIA-ARRANQUE-LOCAL.md` |
 | Qué cambió y cuándo | `docs/CHANGELOG.md` |
 | Hallazgos abiertos/cerrados y pendientes de despliegue | `docs/HISTORIAL-AUDITORIAS.md` |
 | Esquema real y decisiones | `docs/PANORAMA-SISTEMA.md` + `migrations/*.sql` |
@@ -29,6 +31,11 @@ nueva comparando contra `origin/main`, no contra el working tree.
 
 Leer antes de tocar: `README.md` (dominio y flujos), `docs/PANORAMA-SISTEMA.md`
 y — **obligatorio antes de aplicar una migración** — `docs/GOTCHAS-CLI.md`.
+Puerta de entrada a la documentación: `docs/INDICE.md`.
+
+**Estado del backend**: InsForge cerró su plataforma el 2026-12-08 y el proyecto no se
+puede restaurar; `docs/CONTINUIDAD.md` lo registra. No se da por operativo ningún flujo
+que dependa del backend sin comprobarlo antes (`docs/GUIA-ARRANQUE-LOCAL.md`, §5).
 
 ## Invariantes — no romper
 
@@ -159,7 +166,7 @@ URL real y el DSN de Sentry), `.insforge/project.json`, `frontend/dist/**`,
 
 - Estilo: `<script setup>`, un store Pinia por módulo, capa de datos en
   `api/domains/*` con barrel `api/insforge.js` (su forma la fija
-  `tests/insforge-api-shape.test.js`: un método nuevo se agrega ahí).
+  `frontend/tests/insforge-api-shape.test.js`: un método nuevo se agrega ahí).
 - **Helpers compartidos que no se vuelven a duplicar** (nacieron de copias que
   ya habían divergido, ARQ-01..08):
   1. `api/invocarFuncion.js` — `crearInvocador()`, única mecánica para llamar
@@ -260,7 +267,7 @@ URL real y el DSN de Sentry), `.insforge/project.json`, `frontend/dist/**`,
   métodos retirados, un empleado de prueba que ya no se podía borrar y una cuenta de pruebas con el correo sin
   verificar; ver `docs/auditorias/ciclo-23/PLAN-DE-MEJORA.md` §2b). El estado real se lee en Actions o en la API
   pública del repositorio (`.../actions/runs?branch=main`), no en esta línea. Las pruebas de `tests/integration/` solo
-  corren con secrets, así que `tests/integration-metodos-vigentes.test.js` (sin secrets) exige que citen métodos que
+  corren con secrets, así que `frontend/tests/integration-metodos-vigentes.test.js` (sin secrets) exige que citen métodos que
   existen. Los fixtures de prueba son permanentes: desde la migración 102 un empleado no se puede borrar.
 - `node scripts/test-db.mjs`: invariantes de triggers (SQL con rollback). **Corre contra producción y solo a mano**
   (carpeta enlazada y `insforge login` hechos; escribe y revierte, las secuencias no se revierten): **no corre en CI**

@@ -3,6 +3,8 @@
 Guía corta: cómo se estructuran los commits y los PR en este repo. No sustituye
 `AGENTS.md` (reglas del proyecto) ni `docs/PANORAMA-SISTEMA.md` (esquema y
 decisiones) — léalos primero si va a tocar dominio, seguridad o esquema.
+Para orientarse en toda la documentación: `docs/INDICE.md`. Para arrancar en local:
+`docs/GUIA-ARRANQUE-LOCAL.md`.
 
 ## Convención de commits
 
