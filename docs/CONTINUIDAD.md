@@ -8,6 +8,14 @@
 > No contiene URLs, claves ni valores de secrets. Los nombres de secrets y
 > tablas no son secretos.
 
+> **ESTADO ACTUAL (2026-12-09): el backend de producción está caído y no se puede restaurar.** InsForge cierra
+> su plataforma: el proyecto figura *Pausado*, «restores are closed» en cualquier plan, y solo permite descargar
+> backups. Las secciones 1, 2, 4 y 5 describen un sistema que **ya no tiene dónde restaurarse en InsForge**: se
+> conservan como referencia del procedimiento. Lo que hay hoy es un backup de la base descargado y verificado
+> (`MaterenTI_20261208_082753.sql`, un gzip de `pg_dump`, **fuera del repositorio**) y las 118 imágenes de los
+> adjuntos de tickets. El detalle y lo que no se puede recuperar están en `docs/HISTORIAL-AUDITORIAS.md`,
+> «Incidente 2026-12-08». Mientras tanto, TI opera con el procedimiento manual de §5.2.
+
 ## 1. Objetivos propuestos
 
 | Objetivo | Valor propuesto | Qué significa |
@@ -36,6 +44,11 @@ decir, hoy **no hay ningún respaldo de plataforma**. El RPO real actual es
 | Copia externa de la BD | `scripts/exportar-respaldo.mjs` (semanal, cifrada con `age`, plan §7.4) | Artifact de GitHub 90 días + copia mensual fuera de GitHub | **No existe todavía** |
 
 ## 3. Claves de cifrado (`CRED_KEY_*`)
+
+> **Crítico tras el cierre de InsForge (2026-12-09):** estas claves vivían como secrets del backend y, en el
+> backup, la tabla de secrets viaja **cifrada con la clave de la plataforma, que no está en el archivo**. No se
+> pueden extraer del backup. Si el dueño no las tiene en su gestor de contraseñas, las contraseñas con prefijo
+> `enc2:` / `sens1:` son **irrecuperables**. **(pendiente de confirmar)**
 
 Las contraseñas de cuentas, licencias y accesos sensibles se guardan **cifradas
 por la edge function `credenciales`**. La base solo contiene el texto cifrado
@@ -165,6 +178,10 @@ consultas de una línea: sin saltos de línea, sin `$$`, sin comillas dobles y s
 `docs/GOTCHAS-CLI.md` tiene el detalle.
 
 ## 7. Pendiente de confirmar por el dueño
+
+- [ ] **(2026-12-09, urgente)** Confirmar que `CRED_KEY_V2`, `CRED_KEY_LEGACY` y `CRED_KEY_SENSIBLE` están en su gestor de contraseñas: sin ellas, el backup no permite descifrar las contraseñas guardadas (§3).
+- [ ] **(2026-12-09)** Guardar `MaterenTI_20261208_082753.sql` y las 118 imágenes de adjuntos en una segunda ubicación, sin subirlos a un servicio compartido ni al repositorio.
+- [ ] **(2026-12-09)** Decidir el destino del sistema tras el cierre de InsForge (migrar, conservar como archivo o congelar), y desactivar o ajustar `healthcheck.yml` y `ci.yml` según esa decisión.
 
 - [ ] Activar los respaldos de plataforma en el panel de InsForge y verificar que `system.database_backups` ya no esté vacía.
 - [ ] Confirmar RPO 24 h / RTO 4 h, o fijar otros.

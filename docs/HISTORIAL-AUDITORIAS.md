@@ -1850,3 +1850,40 @@ secuencia `ticket_codigo_seq` en 532 igual al máximo código en la tabla (no se
 | T7 | `healthcheck.yml` no hace ping a `portal` | **Hecho en `main`** |
 | T8 | `npx @insforge/cli` sin versión fija en CI y scripts | Propuesto: falta elegir una versión del CLI probada con el flujo de despliegue |
 | T9 | Entradas heredadas de `ActividadView.vue` en la línea base de `patrones-ui` | **Hecho en `main`** (la línea base solo se encogió) |
+
+## Ciclo 23 — CI verde (2026-11-27 → 2026-12-09, pausado)
+
+Plan: `docs/auditorias/ciclo-23/PLAN-DE-MEJORA.md`. **Pausado el 2026-12-09** por el cierre de InsForge (sección siguiente): C2 y C5 necesitan el backend arriba y ya no tiene sentido arreglar un CI contra un backend que no volverá.
+
+| ID | Hallazgo | Estado |
+| --- | --- | --- |
+| V1 | CI en rojo en cada corrida de `ci.yml` desde al menos 2026-10-20 (ninguna de las últimas 60 en verde), sin que nadie lo viera | **Medido** (API pública de GitHub) |
+| C1 | `tests-db` nunca pudo correr en el runner: el CLI de InsForge ignora `INSFORGE_ACCESS_TOKEN` y cae a OAuth interactivo (C13-e); se colgaba hasta el tope de 6 h | **Cerrado**: job retirado; `test-db.mjs` queda manual con tope de 120 s por bloque |
+| C3 | `cuentas-revocar-personal.smoke` fallaba por un empleado de prueba vivo desde 2026-10-05. Desde la migración 102 un empleado **no se puede borrar** (su fila de `empleado_eventos` es inmutable y lo referencia). Una primera corrección propia (8245ae3) dejaba un empleado y una empresa nuevos por cada corrida de CI | **Cerrado** (53f4666): fixture permanente. Quedan **3 empleados y 3 empresas** `__TEST_CI_077__` sin uso en la base |
+| C4 | `embeds.smoke` citaba un método retirado y fechas ISO | **Cerrado**; guarda `integration-metodos-vigentes.test.js` |
+| C6 | AGENTS/README/PANORAMA afirmaban que las pruebas de integración «corren de verdad» | **Cerrado**: documentación corregida |
+| C7 | Actions de GitHub sobre Node 20 | **Cerrado**: checkout y setup-node v5, github-script v8 |
+| C8 | `drift-esquema` aprobaba sin consultar la base (mismo C13-e) | **Cerrado**: job y cron diario retirados; gate real: `npm run verify:db` local |
+| C9, C10 | Avisos de `npm audit`: `ws` (override 8.23.1) y `dompurify` (3.5.1) | **Cerrados** |
+| C2 | Cuenta de pruebas «ASISTENTE sin módulo, con credenciales.ver» con el correo sin verificar: único motivo de rojo de `test-integration` | **Abierto** (acción del dueño; ya sin objeto si no hay backend) |
+| C5 | Suite de integración completa en local | **Abierto** |
+| D1–D9 | Decisiones del dueño (tokens de seguimiento, `encrypt`, CORS, versión del CLI, URL del README, bypass de `main`, baja de los datos de prueba, avisos de `npm audit`) | **Abiertas**; su prioridad depende del destino del sistema |
+| H1–H7, V2–V5 | Endurecimiento y verificaciones del plan | **No iniciados** |
+
+## Incidente 2026-12-08 — InsForge cierra su plataforma; backend de producción caído
+
+**Qué pasó.** Desde el **2026-12-08 ~13:29 UTC** todo el backend devuelve HTTP 503: las 5 edge functions, la base y la CLI. El healthcheck horario falló desde esa hora y abrió el issue `incidente` de GitHub. En el panel de InsForge los dos proyectos de la organización figuran **Pausado**, y la ficha de `sistema-ti` dice que InsForge cierra su plataforma: *los restores están cerrados, el proyecto ya no se puede restaurar en ningún plan, los datos están intactos y se puede descargar el backup*; solo ofrece «Download Backup» (Database Backup y Storage Files) y «Delete Project». El frontend en Vercel sigue sirviendo, sin backend.
+
+**No fue un cambio propio.** La última migración y el último despliegue de functions son del 2026-11-27; los cambios posteriores fueron solo documentación, pruebas, dependencias del frontend y workflows.
+
+**Recuperación realizada (2026-12-09).**
+- **Backup de la base descargado y verificado**: `MaterenTI_20261208_082753.sql` (1,75 MB; es un **gzip** aunque termine en `.sql`; `gzip -t` correcto; 8,2 MB de `pg_dump` de PostgreSQL 15.18, tomado ~2 min antes de la caída). Contiene 119 tablas, 166 políticas, 270 funciones, 160 triggers, 274 índices y 15 vistas, y los datos (113 empleados, 502 tickets, 356 equipos, 222 cuentas, 112 migraciones registradas, 12 usuarios de auth, 11 staff). Se guarda **fuera del repositorio** y no debe comitearse: contiene datos de la empresa y secretos cifrados.
+- **Adjuntos de tickets**: 118 imágenes (bucket `tickets-adjuntos`, 7,85 MB), conservadas en una carpeta del dueño; los 118 tamaños coinciden con los metadatos del backup, pero los nombres de archivo son marcas de tiempo y **no llevan el id del ticket**. El bucket `equipos-fotos` estaba **vacío**.
+
+**Lo que NO se puede recuperar del backup.** La tabla `system.secrets` viaja cifrada con la clave de plataforma de InsForge, que no está en el dump. Por eso `CRED_KEY_V2`, `CRED_KEY_LEGACY` y `CRED_KEY_SENSIBLE` **no se pueden extraer de él**: si el dueño no las tiene en su gestor de contraseñas, las contraseñas guardadas con prefijo `enc2:` (206 de 222 cuentas) y las de `accesos_sensibles` son irrecuperables. **Pendiente de confirmar por el dueño** (ver `docs/CONTINUIDAD.md` §3 y §7).
+
+**Abierto.**
+- **Destino del sistema** (decisión del dueño): migrar a otro Postgres (hay que reemplazar edge functions, SDK, autenticación, storage y realtime; las migraciones y el código de las functions están en el repositorio), conservarlo solo como archivo de consulta, o dejarlo congelado si lo operativo ya vive en Kapo TI.
+- `healthcheck.yml` y `ci.yml` seguirán fallando contra un backend inexistente: desactivarlos o ajustarlos es parte de esa decisión.
+- El issue `incidente` de GitHub sigue abierto y no se cerró desde aquí.
+- **No** se pulsó «Delete Project».

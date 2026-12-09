@@ -1,6 +1,11 @@
 # Plan de mejora — Ciclo 23 (propuesto, 2026-11-27)
 
-> **Estado: propuesto, sin ejecutar.** Nace de lo que el Ciclo 22 dejó sin verificar, sin decidir o anotado como fuera
+> **Estado: PAUSADO el 2026-12-09.** InsForge cierra su plataforma y el backend de producción está caído sin posibilidad
+> de restauración (ver `docs/HISTORIAL-AUDITORIAS.md`, «Incidente 2026-12-08»). Hechos: C1, C3, C4, C6, C7, C8, C9 y C10;
+> abiertos: C2, C5, D1–D9, V2–V5 y H1–H7, cuya prioridad depende del destino del sistema (decisión del dueño). Lo que
+> sigue lo marca ese destino, no este plan.
+>
+> Estado original: propuesto, sin ejecutar. Nace de lo que el Ciclo 22 dejó sin verificar, sin decidir o anotado como fuera
 > de alcance (`docs/auditorias/ciclo-22/PLAN-DE-MEJORA.md` §8 y `docs/HISTORIAL-AUDITORIAS.md`, «Ciclo 22»).
 > Ninguna corrección relaja las invariantes de `AGENTS.md`.
 
